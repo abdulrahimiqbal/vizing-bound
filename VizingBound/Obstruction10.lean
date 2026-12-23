@@ -173,6 +173,7 @@ lemma G10_packing_two_ge : 2 ≤ packingNum G10 := by
 theorem G10_packingNum : packingNum G10 = 2 := by
   have h1 := G10_packing_two_ge
   have h2 := G10_kPackingNum_upper 1
+  dsimp only [packingNum] at *
   omega
 
 /-- Exact `2`-packing-function number `ρ^{{2}}(G10) = 4`. -/
@@ -182,6 +183,7 @@ theorem G10_twoPackingNum : twoPackingNum G10 = 4 := by
     rw [G10_packingNum] at this
     exact this
   have h2 := G10_kPackingNum_upper 2
+  dsimp only [twoPackingNum] at *
   omega
 
 /-- Exact `3`-packing-function number `ρ^{{3}}(G10) = 6`. -/
@@ -191,6 +193,7 @@ theorem G10_threePackingNum : threePackingNum G10 = 6 := by
     rw [G10_packingNum] at this
     exact this
   have h2 := G10_kPackingNum_upper 3
+  dsimp only [threePackingNum] at *
   omega
 
 /-- **Exact Fractional Domination Number `γ_f(G10) = 9/4` (Primal Witness + Dual Lower Bound):**

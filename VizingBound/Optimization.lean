@@ -329,13 +329,14 @@ theorem vizing_world_record {V W : Type*} [Fintype V] [Fintype W] [DecidableEq V
     have h := theorem_A_asymmetric_bound G H
     have hmax : max 0 (1 / 4 - x₂ / 2) * (domNum G : ℝ) =
         max 0 ((domNum G : ℝ) - (twoPackingNum G : ℝ)) / 4 := by
-      rw [← mul_max_of_nonneg _ _ (le_of_lt hg_pos)]
       have harg : (1 / 4 - x₂ / 2) * (domNum G : ℝ) = ((domNum G : ℝ) - (twoPackingNum G : ℝ)) / 4 := by
         simp only [x₂]; field_simp; ring
-      have hdiv4 : max (0 : ℝ) (((domNum G : ℝ) - (twoPackingNum G : ℝ)) / 4) =
-          max 0 ((domNum G : ℝ) - (twoPackingNum G : ℝ)) / 4 := by
-        rw [max_div_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 4), zero_div]
-      rw [zero_mul, harg, hdiv4]
+      by_cases hsign : 0 ≤ (domNum G : ℝ) - (twoPackingNum G : ℝ)
+      · have hsign' : 0 ≤ 1 / 4 - x₂ / 2 := by nlinarith
+        rw [max_eq_right hsign, max_eq_right hsign', harg]
+      · push Not at hsign
+        have hsign' : 1 / 4 - x₂ / 2 ≤ 0 := by nlinarith
+        rw [max_eq_left (le_of_lt hsign), max_eq_left hsign']; ring
     have heq : FBound x₁ x₂ y₁ y₂ * ((domNum G : ℝ) * (domNum H : ℝ)) =
         ((3 * (domNum G : ℝ) - (twoPackingNum G : ℝ)) / 4) * (domNum H : ℝ)
         + ((2 * (domNum G : ℝ) - (packingNum G : ℝ)) / 8) * (twoPackingNum H : ℝ)
@@ -366,13 +367,14 @@ theorem vizing_world_record {V W : Type*} [Fintype V] [Fintype W] [DecidableEq V
     rw [domNum_boxProd_comm H G] at h
     have hmax : max 0 (1 / 4 - y₂ / 2) * (domNum H : ℝ) =
         max 0 ((domNum H : ℝ) - (twoPackingNum H : ℝ)) / 4 := by
-      rw [← mul_max_of_nonneg _ _ (le_of_lt hh_pos)]
       have harg : (1 / 4 - y₂ / 2) * (domNum H : ℝ) = ((domNum H : ℝ) - (twoPackingNum H : ℝ)) / 4 := by
         simp only [y₂]; field_simp; ring
-      have hdiv4 : max (0 : ℝ) (((domNum H : ℝ) - (twoPackingNum H : ℝ)) / 4) =
-          max 0 ((domNum H : ℝ) - (twoPackingNum H : ℝ)) / 4 := by
-        rw [max_div_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 4), zero_div]
-      rw [zero_mul, harg, hdiv4]
+      by_cases hsign : 0 ≤ (domNum H : ℝ) - (twoPackingNum H : ℝ)
+      · have hsign' : 0 ≤ 1 / 4 - y₂ / 2 := by nlinarith
+        rw [max_eq_right hsign, max_eq_right hsign', harg]
+      · push Not at hsign
+        have hsign' : 1 / 4 - y₂ / 2 ≤ 0 := by nlinarith
+        rw [max_eq_left (le_of_lt hsign), max_eq_left hsign']; ring
     have heq : FBound y₁ y₂ x₁ x₂ * ((domNum G : ℝ) * (domNum H : ℝ)) =
         ((3 * (domNum H : ℝ) - (twoPackingNum H : ℝ)) / 4) * (domNum G : ℝ)
         + ((2 * (domNum H : ℝ) - (packingNum H : ℝ)) / 8) * (twoPackingNum G : ℝ)
@@ -400,15 +402,13 @@ theorem vizing_world_record {V W : Type*} [Fintype V] [Fintype W] [DecidableEq V
     linarith
   -- Apply 4D optimization!
   have hopt := four_dim_optimization hx0 hx12 hx21 hy0 hy12 hy21
-  have hmax_le : max (max (HBound x₁ y₂) (HBound y₁ x₂))
-                     (max (FBound x₁ x₂ y₁ y₂) (FBound y₁ y₂ x₁ x₂)) *
-                   ((domNum G : ℝ) * (domNum H : ℝ)) ≤ (domNum (boxProd G H) : ℝ) := by
-    rw [max_mul_of_nonneg _ _ (le_of_lt hprod_pos),
-        max_mul_of_nonneg _ _ (le_of_lt hprod_pos),
-        max_mul_of_nonneg _ _ (le_of_lt hprod_pos)]
-    exact max_le (max_le hH1 hH2) (max_le hF1 hF2)
-  have hmul : cOpt * ((domNum G : ℝ) * (domNum H : ℝ)) ≤ (domNum (boxProd G H) : ℝ) :=
-    le_trans (mul_le_mul_of_nonneg_right hopt (le_of_lt hprod_pos)) hmax_le
+  have hmul : cOpt * ((domNum G : ℝ) * (domNum H : ℝ)) ≤ (domNum (boxProd G H) : ℝ) := by
+    simp only [le_max_iff] at hopt
+    rcases hopt with (h | h) | (h | h)
+    · exact le_trans (mul_le_mul_of_nonneg_right h (le_of_lt hprod_pos)) hH1
+    · exact le_trans (mul_le_mul_of_nonneg_right h (le_of_lt hprod_pos)) hH2
+    · exact le_trans (mul_le_mul_of_nonneg_right h (le_of_lt hprod_pos)) hF1
+    · exact le_trans (mul_le_mul_of_nonneg_right h (le_of_lt hprod_pos)) hF2
   simpa [cOpt, mul_assoc] using hmul
 
 end VizingBound

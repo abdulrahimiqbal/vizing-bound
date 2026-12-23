@@ -20,6 +20,7 @@ def IsIndepSet (I : Finset W) : Prop :=
   ∀ u ∈ I, ∀ v ∈ I, ¬ H.Adj u v
 
 /-- Every subset `B ⊆ V(H)` contains a maximal independent set `I ⊆ B`, which dominates `B`. -/
+omit [Fintype W] in
 lemma exists_maximal_indep_subset (B : Finset W) :
     ∃ I : Finset W, I ⊆ B ∧ IsIndepSet H I ∧ Dominates H I B := by
   classical
@@ -194,13 +195,15 @@ theorem hou_lu_bound :
             rw [hh0] at hA
             have hnotI : h ∉ Ip p := Finset.disjoint_left.mp (hAI_disj p) hA
             left
-            simp only [qp, if_neg hnotI, hpg]
+            simp only [qp, if_neg hnotI]
+            exact hpg.symm
           · rcases Finset.mem_image.mp h2 with ⟨h₀, hI, heq₀⟩
             rcases Prod.mk.inj heq₀ with ⟨hwg, hh0⟩
             rw [hh0] at hI
             rw [hh0] at hwg
             left
-            simp only [qp, if_pos hI, hwg]
+            simp only [qp, if_pos hI]
+            exact hwg.symm
         · have hmem' : (g, h) ∈ D'h :=
             Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨hmem, hR⟩, mem_closedNbr_self H h⟩
           exact ⟨g, Finset.mem_union_right _ (Finset.mem_image.mpr ⟨(g, h), hmem', rfl⟩), Or.inl rfl⟩
@@ -217,14 +220,16 @@ theorem hou_lu_bound :
               rw [hh0] at hA
               have hnotI : h ∉ Ip p := Finset.disjoint_left.mp (hAI_disj p) hA
               right
-              simp only [qp, if_neg hnotI, hpg]
+              simp only [qp, if_neg hnotI]
+              rw [hpg]
               exact hg'
             · rcases Finset.mem_image.mp h2 with ⟨h₀, hI, heq₀⟩
               rcases Prod.mk.inj heq₀ with ⟨hwg, hh0⟩
               rw [hh0] at hI
               rw [hh0] at hwg
               right
-              simp only [qp, if_pos hI, hwg]
+              simp only [qp, if_pos hI]
+              rw [hwg]
               exact hg'
           · have hmem' : (g', h) ∈ D'h :=
               Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨hmem, hR⟩, mem_closedNbr_self H h⟩
