@@ -13,14 +13,13 @@ namespace VizingBound
 
 section MaximalIndep
 
-variable {W : Type*} [Fintype W] [DecidableEq W] (H : SimpleGraph W) [DecidableRel H.Adj]
+variable {W : Type*} [DecidableEq W] (H : SimpleGraph W) [DecidableRel H.Adj]
 
 /-- `I` is an independent set in `H`. -/
 def IsIndepSet (I : Finset W) : Prop :=
   ∀ u ∈ I, ∀ v ∈ I, ¬ H.Adj u v
 
 /-- Every subset `B ⊆ V(H)` contains a maximal independent set `I ⊆ B`, which dominates `B`. -/
-omit [Fintype W] in
 lemma exists_maximal_indep_subset (B : Finset W) :
     ∃ I : Finset W, I ⊆ B ∧ IsIndepSet H I ∧ Dominates H I B := by
   classical
