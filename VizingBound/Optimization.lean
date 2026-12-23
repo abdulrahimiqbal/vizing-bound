@@ -119,7 +119,7 @@ private lemma four_dim_opt_low_symm {x₁ x₂ y₁ y₂ : ℝ}
       have hpos : 0 ≤ 1 / 4 - x₂ / 2 := by linarith
       have hF1 : FBound x₁ x₂ y₁ y₂ =
           3 / 4 - x₂ / 2 + y₂ * (1 / 2 - x₁ / 4) - y₁ * (1 / 4 - x₂ / 2) := by
-        simp [FBound, max_eq_right hpos]
+        rw [FBound, max_eq_right hpos]
       rw [hF1, hcF]
       -- y₂ ≥ x₂, x₁ < t, y₁ < t give F₁ ≥ 3/4 - t/4 + t*x₂/4 ≥ 3/4 - t/4 + t²/4 = c!
       have h1 : x₂ * (1 / 2 - tOpt / 4) ≤ y₂ * (1 / 2 - x₁ / 4) := by nlinarith
@@ -143,7 +143,10 @@ private lemma four_dim_opt_low_symm {x₁ x₂ y₁ y₂ : ℝ}
           push Not at hge
           have hy2_eq : y₂ = 1 := le_antisymm hy21 hge
           have hH1_eq : HBound x₁ y₂ = 1 := by simp [HBound, hy2_eq]
-          nlinarith
+          have hc1 : cOpt < 1 := by
+            have : 0 < (1 - tOpt) ^ 2 := sq_pos_of_pos (by linarith)
+            linarith
+          linarith
         have hxy_prod1 : x₁ * y₂ ≤ tOpt ^ 2 := by
           have hkey : (1 - y₂) * (tOpt ^ 2 - x₁ * y₂) =
               (y₂ - tOpt) ^ 2 + y₂ * (cOpt - HBound x₁ y₂) := by
@@ -163,7 +166,10 @@ private lemma four_dim_opt_low_symm {x₁ x₂ y₁ y₂ : ℝ}
           push Not at hge
           have hx2_eq : x₂ = 1 := le_antisymm hx21 hge
           have hH2_eq : HBound y₁ x₂ = 1 := by simp [HBound, hx2_eq]
-          nlinarith
+          have hc1 : cOpt < 1 := by
+            have : 0 < (1 - tOpt) ^ 2 := sq_pos_of_pos (by linarith)
+            linarith
+          linarith
         have hxy_prod2 : y₁ * x₂ ≤ tOpt ^ 2 := by
           have hkey : (1 - x₂) * (tOpt ^ 2 - y₁ * x₂) =
               (x₂ - tOpt) ^ 2 + x₂ * (cOpt - HBound y₁ x₂) := by
@@ -187,7 +193,8 @@ private lemma four_dim_opt_low_symm {x₁ x₂ y₁ y₂ : ℝ}
           rw [FBound, max_eq_left hneg]; ring
         have havg : cOpt ≤ (FBound x₁ x₂ y₁ y₂ + FBound y₁ y₂ x₁ x₂) / 2 := by
           rw [hF1, hF2, hcF]
-          nlinarith
+          have hpos : 0 < tOpt * (1 - 2 * tOpt) := mul_pos ht0 (by linarith)
+          linarith [hxy_prod1, hxy_prod2]
         apply le_trans _ (le_max_right _ _)
         by_cases hcmp : FBound x₁ x₂ y₁ y₂ ≤ FBound y₁ y₂ x₁ x₂
         · exact le_trans (by linarith) (le_max_right _ _)
