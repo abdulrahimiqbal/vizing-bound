@@ -145,11 +145,15 @@ theorem G10_domNum : domNum G10 = 3 := by
   · rw [← G10_subsetDomNum]
     exact subsetDomNum_mono G10 (Finset.subset_univ S10)
 
-lemma G10_dom4_valid : IsKDomFn G10 4 g10Dom4 := by decide
+lemma G10_dom4_valid : IsKDomFn G10 4 g10Dom4 := by
+  unfold IsKDomFn
+  decide
 
 lemma G10_dom4_sum : ∑ v : Fin 10, g10Dom4 v = 9 := by decide
 
-lemma G10_pack4_valid : IsKPackingFn G10 4 g10Pack4 := by decide
+lemma G10_pack4_valid : IsKPackingFn G10 4 g10Pack4 := by
+  unfold IsKPackingFn
+  decide
 
 lemma G10_pack4_sum : ∑ v : Fin 10, g10Pack4 v = 9 := by decide
 
@@ -211,8 +215,10 @@ theorem G10_fracDom_exact :
       push_cast at h4
       linarith
     · rw [← Finset.sum_div]
-      have h9 : ((∑ v : Fin 10, g10Dom4 v : ℕ) : ℝ) = 9 := by exact_mod_cast G10_dom4_sum
-      simpa using congrArg (· / 4) h9
+      have h9 : (∑ v : Fin 10, (g10Dom4 v : ℝ)) = 9 := by
+        rw [← Nat.cast_sum, G10_dom4_sum]
+        norm_num
+      rw [h9]
   · intro w ⟨hw0, hwdom⟩
     -- Double-counting with q(v) = g10Pack4(v) / 4:
     have h1 : (9 : ℝ) ≤ ∑ v : Fin 10, (g10Pack4 v : ℝ) * ∑ u ∈ closedNbr G10 v, w u := by

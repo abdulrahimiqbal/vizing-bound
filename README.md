@@ -32,7 +32,7 @@ Machine-checked Lean 4 formalization (`v4.36.0` / Mathlib `v4.36.0`, zero `sorry
 | `VizingBound/RandomizedPacking.lean` | Per-vertex & leftover bounds, finite 11-type averaging, Theorem A |
 | `VizingBound/Optimization.lean` | 8-case 4D optimization and Main Theorem (`vizing_world_record`) |
 | `VizingBound/Obstruction10.lean` | 10-vertex $k=3$ obstruction $G_{10}$ and Theorem B |
-| `CheckAxioms.lean` | Axiom audit across all 31 headline theorems |
+| `CheckAxioms.lean` | Axiom audit across all 32 headline theorems |
 | `scripts/verify_all.py` | Independent zero-dependency Python verification suite |
 | `paper/vizing_bound.tex` | Full AMS LaTeX manuscript |
 
