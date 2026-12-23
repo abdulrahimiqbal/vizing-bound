@@ -99,15 +99,18 @@ private lemma dom_compl_vertDomAt_le {D : Finset (V × W)} (hD : IsDomSet (boxPr
     intro g hg
     have hgnot : g ∉ vertDomAt H D h := (Finset.mem_sdiff.mp hg).2
     rcases hD (g, h) (Finset.mem_univ _) with ⟨⟨g', h'⟩, hmem, heq | hadj⟩
-    · cases heq
+    · rcases Prod.mk.inj heq with ⟨hg_eq, hh_eq⟩
+      rw [← hg_eq, ← hh_eq] at hmem
       exact ⟨g, Finset.mem_filter.mpr ⟨Finset.mem_univ g, hmem⟩, Or.inl rfl⟩
     · rcases hadj with ⟨hg', hh'⟩ | ⟨hh', hg'⟩
-      · subst hh'
+      · dsimp only at hg' hh'
+        rw [hh'] at hmem
         exact ⟨g', Finset.mem_filter.mpr ⟨Finset.mem_univ g', hmem⟩, Or.inr hg'⟩
       · exfalso
-        subst hg'
+        dsimp only at hh' hg'
+        rw [hg'] at hmem
         exact hgnot (Finset.mem_filter.mpr ⟨Finset.mem_univ g,
-          ⟨h', (mem_openNbr H).mpr (H.symm hh'), hmem⟩⟩)
+          ⟨h', (mem_openNbr H).mpr (H.adj_comm.mp hh'), hmem⟩⟩)
   exact subsetDomNum_le G hdom
 
 /-- **Per-Vertex Inequality (1):** `γ(G) ≤ a_h + b_h`. -/
@@ -175,7 +178,7 @@ lemma BSet_union_WSet (I : Finset W) : BSet H I ∪ WSet H I = Finset.univ \ I :
   · simp [hv]
   · by_cases hex : ∃ h ∈ I, H.Adj v h
     · simp [hv, hex]
-    · push_neg at hex
+    · push Not at hex
       simp [hv, hex]
 
 lemma bCount_add_wCount (D : Finset (V × W)) (I : Finset W) :
@@ -191,8 +194,8 @@ lemma domNum_le_card_add_subsetDomNum_WSet (I : Finset W) :
     · exact ⟨v, Finset.mem_union_left Q hvI, Or.inl rfl⟩
     · by_cases hex : ∃ h ∈ I, H.Adj v h
       · rcases hex with ⟨h, hhI, hadj⟩
-        exact ⟨h, Finset.mem_union_left Q hhI, Or.inr (H.symm hadj)⟩
-      · push_neg at hex
+        exact ⟨h, Finset.mem_union_left Q hhI, Or.inr (H.adj_comm.mp hadj)⟩
+      · push Not at hex
         have hvW : v ∈ WSet H I := Finset.mem_filter.mpr ⟨Finset.mem_univ v, hvI, hex⟩
         rcases hQdom v hvW with ⟨q, hqQ, hqv⟩
         exact ⟨q, Finset.mem_union_right I hqQ, hqv⟩
@@ -261,17 +264,20 @@ theorem leftover_ineq_4 {D : Finset (V × W)} (hD : IsDomSet (boxProd G H) D) (I
         not_and] at hgnot
       rcases hgnot with ⟨u, huπ, hno⟩
       rcases hD (g, u) (Finset.mem_univ _) with ⟨⟨g', h'⟩, hmem, heq | hadj⟩
-      · cases heq
+      · rcases Prod.mk.inj heq with ⟨hg_eq, hu_eq⟩
+        rw [← hg_eq, ← hu_eq] at hmem
         have hxDq : (g, u) ∈ Dq q := Finset.mem_filter.mpr ⟨hmem, huπ⟩
         exact ⟨g, Finset.mem_image.mpr ⟨(g, u), hxDq, rfl⟩, Or.inl rfl⟩
       · rcases hadj with ⟨hg', hh'⟩ | ⟨hh', hg'⟩
-        · subst hh'
+        · dsimp only at hg' hh'
+          rw [hh'] at hmem
           have hxDq : (g', u) ∈ Dq q := Finset.mem_filter.mpr ⟨hmem, huπ⟩
           exact ⟨g', Finset.mem_image.mpr ⟨(g', u), hxDq, rfl⟩, Or.inr hg'⟩
-        · subst hg'
+        · dsimp only at hh' hg'
+          rw [hg'] at hmem
           have hh'π : h' ∈ π q := by
             by_contra hnot
-            exact hno h' hnot (H.symm hh') hmem
+            exact hno h' hnot (H.adj_comm.mp hh') hmem
           have hxDq : (g, h') ∈ Dq q := Finset.mem_filter.mpr ⟨hmem, hh'π⟩
           exact ⟨g, Finset.mem_image.mpr ⟨(g, h'), hxDq, rfl⟩, Or.inl rfl⟩
     calc subsetDomNum G (Finset.univ \ Lq q)
@@ -314,7 +320,7 @@ theorem leftover_ineq_4 {D : Finset (V × W)} (hD : IsDomSet (boxProd G H) D) (I
         have hh'notI : h' ∉ I := fun hh'I => (Finset.mem_filter.mp huW).2.2 h' hh'I hadj
         have hh'X : h' ∈ Xg :=
           Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨Finset.mem_univ h', hh'notI⟩, hmem⟩
-        exact ⟨h', Finset.mem_union_left _ hh'X, Or.inr (H.symm hadj)⟩
+        exact ⟨h', Finset.mem_union_left _ hh'X, Or.inr (H.adj_comm.mp hadj)⟩
       · exact ⟨q, Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hqQ, hgL⟩), hqu⟩
     have hle1 : Q.card ≤ Yg.card := by
       rw [hQcard]
@@ -519,12 +525,12 @@ theorem theorem_A_asymmetric_bound :
   have hτ_adj : ∀ v ∈ P1_pair, H.Adj v (τ v) :=
     fun v hv => (mem_openNbr H).mp (Finset.mem_inter.mp (hτ_mem v hv)).1
   have hτ_ne : ∀ v ∈ P1_pair, τ v ≠ v :=
-    fun v hv heq => H.loopless v (heq ▸ hτ_adj v hv)
+    fun v hv heq => H.loopless.irrefl v (heq ▸ hτ_adj v hv)
   have hτ_in_pair : ∀ v ∈ P1_pair, τ v ∈ P1_pair := by
     intro v hv
     have hu1 : τ v ∈ P1 := (Finset.mem_inter.mp (hτ_mem v hv)).2
     have hvin : v ∈ openNbr H (τ v) ∩ P1 :=
-      Finset.mem_inter.mpr ⟨(mem_openNbr H).mpr (H.symm (hτ_adj v hv)), hP1_pair_sub hv⟩
+      Finset.mem_inter.mpr ⟨(mem_openNbr H).mpr (H.adj_comm.mp (hτ_adj v hv)), hP1_pair_sub hv⟩
     have hpos : 0 < (openNbr H (τ v) ∩ P1).card := Finset.card_pos.mpr ⟨v, hvin⟩
     exact Finset.mem_sdiff.mpr ⟨hu1, fun hiso => by
       have := (Finset.mem_filter.mp hiso).2; omega⟩
@@ -536,7 +542,7 @@ theorem theorem_A_asymmetric_bound :
     exact Finset.card_le_one.mp hcard u h1 (τ v) h2
   have hτ_invol : ∀ v ∈ P1_pair, τ (τ v) = v := by
     intro v hv
-    exact (hτ_uniq (τ v) (hτ_in_pair v hv) v (hP1_pair_sub hv) (H.symm (hτ_adj v hv))).symm
+    exact (hτ_uniq (τ v) (hτ_in_pair v hv) v (hP1_pair_sub hv) (H.adj_comm.mp (hτ_adj v hv))).symm
   -- Orient each matched edge using ord : W ≃ Fin (card W)
   let ord : W ≃ Fin (Fintype.card W) := Fintype.equivFin W
   let E_set : Finset W := P1_pair.filter (fun v => ord v < ord (τ v))
@@ -695,12 +701,12 @@ theorem theorem_A_asymmetric_bound :
         simp [hbit, hτ_invol v hv]
   let Iset : Ω → Finset W := fun ω => (P2 ∪ P1_iso) ∪ Rset ω
   have hP2_disj_iso : Disjoint P2 P1_iso :=
-    Finset.disjoint_of_subset_right hP1_iso_sub hP2_P1_disj
+    hP2_P1_disj.mono_right hP1_iso_sub
   have hP2iso_disj_R : ∀ ω : Ω, Disjoint (P2 ∪ P1_iso) (Rset ω) := by
     intro ω
     rw [Finset.disjoint_union_left]
-    exact ⟨Finset.disjoint_of_subset_right ((hRset_sub_pair ω).trans hP1_pair_sub) hP2_P1_disj,
-           Finset.disjoint_of_subset_right (hRset_sub_pair ω) hP1_disj⟩
+    exact ⟨hP2_P1_disj.mono_right ((hRset_sub_pair ω).trans hP1_pair_sub),
+           hP1_disj.mono_right (hRset_sub_pair ω)⟩
   have hIset_card : ∀ ω : Ω, (Iset ω).card = P2.card + P1_iso.card + E_set.card := by
     intro ω
     rw [Finset.card_union_of_disjoint (hP2iso_disj_R ω),
@@ -757,8 +763,8 @@ theorem theorem_A_asymmetric_bound :
     have hx_P1_split : (openNbr H x ∩ P1).card =
         (openNbr H x ∩ P1_iso).card + (openNbr H x ∩ P1_pair).card := by
       rw [← hP1_union, Finset.inter_union_distrib_left,
-          Finset.card_union_of_disjoint (Finset.disjoint_of_subset Finset.inter_subset_right
-            Finset.inter_subset_right hP1_disj)]
+          Finset.card_union_of_disjoint (hP1_disj.mono Finset.inter_subset_right
+            Finset.inter_subset_right)]
     -- Helper: neighbors of x in Rset ω are a subset of openNbr H x ∩ P1_pair
     have hR_inter_sub : ∀ ω : Ω, openNbr H x ∩ Rset ω ⊆ openNbr H x ∩ P1_pair :=
       fun ω => Finset.inter_subset_inter_left (hRset_sub_pair ω)
@@ -1177,7 +1183,7 @@ theorem theorem_A_asymmetric_bound :
       by_cases hsign : 0 ≤ (domNum G : ℝ) - (twoPackingNum G : ℝ)
       · rw [max_eq_right hsign]
         nlinarith
-      · push_neg at hsign
+      · push Not at hsign
         rw [max_eq_left (le_of_lt hsign)]
         nlinarith
     have hPhi_cast : (Phi8 ω : ℝ) =

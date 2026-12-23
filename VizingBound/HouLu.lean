@@ -34,15 +34,15 @@ lemma exists_maximal_indep_subset (B : Finset W) :
   by_cases hhI : h ∈ I
   · exact ⟨h, hhI, Or.inl rfl⟩
   · by_contra hno
-    push_neg at hno
+    push Not at hno
     let I' : Finset W := insert h I
     have hI'_sub : I' ⊆ B := Finset.insert_subset hh hI_sub
     have hI'_ind : IsIndepSet H I' := by
       intro u hu v hv hadj
       rcases Finset.mem_insert.mp hu with rfl | huI <;>
       rcases Finset.mem_insert.mp hv with rfl | hvI
-      · exact H.loopless u hadj
-      · exact (hno v hvI).2 (H.symm hadj)
+      · exact H.loopless.irrefl u hadj
+      · exact (hno v hvI).2 (H.adj_comm.mp hadj)
       · exact (hno u huI).2 hadj
       · exact hI_ind u huI v hvI hadj
     have hI'_mem : I' ∈ cand := Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hI'_sub, hI'_ind⟩
@@ -84,7 +84,7 @@ theorem hou_lu_bound :
     by_cases hNA : ∃ a ∈ Ap p, h ∈ closedNbr H a
     · rcases hNA with ⟨a, ha, hha⟩
       exact ⟨a, Finset.mem_union_left _ ha, (mem_closedNbr H).mp hha⟩
-    · push_neg at hNA
+    · push Not at hNA
       have hB : h ∈ Bp p := Finset.mem_filter.mpr ⟨Finset.mem_univ h, hNA⟩
       rcases (hIp_spec p).2.2 h hB with ⟨u, hu, hhu⟩
       exact ⟨u, Finset.mem_union_right _ hu, hhu⟩
@@ -93,14 +93,16 @@ theorem hou_lu_bound :
     intro p h hB
     rcases hDdom (p, h) (Finset.mem_univ _) with ⟨⟨g', h'⟩, hmem, heq | hadj⟩
     · exfalso
-      cases heq
+      rcases Prod.mk.inj heq with ⟨rfl, rfl⟩
       have hA : h ∈ Ap p := Finset.mem_filter.mpr ⟨Finset.mem_univ h, hmem⟩
       exact (Finset.mem_filter.mp hB).2 h hA (mem_closedNbr_self H h)
     · rcases hadj with ⟨hg, hh⟩ | ⟨hh, hg⟩
-      · subst hh
-        exact ⟨g', (mem_openNbr G).mpr (G.symm hg), hmem⟩
+      · dsimp only at hg hh
+        rw [← hh] at hmem
+        exact ⟨g', (mem_openNbr G).mpr (G.adj_comm.mp hg), hmem⟩
       · exfalso
-        subst hg
+        dsimp only at hh hg
+        rw [← hg] at hmem
         have hA : h' ∈ Ap p := Finset.mem_filter.mpr ⟨Finset.mem_univ h', hmem⟩
         have hmem_nbr : h ∈ closedNbr H h' := (mem_closedNbr H).mpr (Or.inr hh)
         exact (Finset.mem_filter.mp hB).2 h' hA hmem_nbr
@@ -181,42 +183,53 @@ theorem hou_lu_bound :
       intro g _
       rcases hDdom (g, h) (Finset.mem_univ _) with ⟨⟨g', h'⟩, hmem, heq | hadj⟩
       · -- (g, h) ∈ D
-        cases heq
+        rcases Prod.mk.inj heq with ⟨hg_eq, hh_eq⟩
+        rw [← hg_eq, ← hh_eq] at hmem
         by_cases hR : (g, h) ∈ Rall
         · rcases Finset.mem_biUnion.mp hR with ⟨p, hpP, hxp⟩
           refine ⟨qp p, Finset.mem_union_left _ (Finset.mem_image_of_mem qp hpP), ?_⟩
           rcases Finset.mem_union.mp hxp with h1 | h2
           · rcases Finset.mem_image.mp h1 with ⟨h₀, hA, heq₀⟩
-            cases heq₀
-            -- (p, h) ∈ Rp p with h ∈ Ap p, so h ∉ Ip p, hence qp p = p = g
+            rcases Prod.mk.inj heq₀ with ⟨hpg, hh0⟩
+            rw [hh0] at hA
             have hnotI : h ∉ Ip p := Finset.disjoint_left.mp (hAI_disj p) hA
-            simp [qp, hnotI]
+            left
+            simp [qp, hnotI, hpg]
           · rcases Finset.mem_image.mp h2 with ⟨h₀, hI, heq₀⟩
-            cases heq₀
-            -- (wit p h, h) ∈ Rp p with h ∈ Ip p, so qp p = wit p h = g
-            simp [qp, hI]
+            rcases Prod.mk.inj heq₀ with ⟨hwg, hh0⟩
+            rw [hh0] at hI
+            rw [hh0] at hwg
+            left
+            simp [qp, hI, hwg]
         · have hmem' : (g, h) ∈ D'h :=
             Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨hmem, hR⟩, mem_closedNbr_self H h⟩
           exact ⟨g, Finset.mem_union_right _ (Finset.mem_image.mpr ⟨(g, h), hmem', rfl⟩), Or.inl rfl⟩
       · rcases hadj with ⟨hg', hh'⟩ | ⟨hh', hg'⟩
         · -- Horizontal neighbor: h' = h, G.Adj g' g
-          subst hh'
+          dsimp only at hg' hh'
+          rw [hh'] at hmem
           by_cases hR : (g', h) ∈ Rall
           · rcases Finset.mem_biUnion.mp hR with ⟨p, hpP, hxp⟩
             refine ⟨qp p, Finset.mem_union_left _ (Finset.mem_image_of_mem qp hpP), ?_⟩
             rcases Finset.mem_union.mp hxp with h1 | h2
             · rcases Finset.mem_image.mp h1 with ⟨h₀, hA, heq₀⟩
-              cases heq₀
+              rcases Prod.mk.inj heq₀ with ⟨hpg, hh0⟩
+              rw [hh0] at hA
               have hnotI : h ∉ Ip p := Finset.disjoint_left.mp (hAI_disj p) hA
-              simp [qp, hnotI, hg']
+              right
+              simpa [qp, hnotI, hpg] using hg'
             · rcases Finset.mem_image.mp h2 with ⟨h₀, hI, heq₀⟩
-              cases heq₀
-              simp [qp, hI, hg']
+              rcases Prod.mk.inj heq₀ with ⟨hwg, hh0⟩
+              rw [hh0] at hI
+              rw [hh0] at hwg
+              right
+              simpa [qp, hI, hwg] using hg'
           · have hmem' : (g', h) ∈ D'h :=
               Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨hmem, hR⟩, mem_closedNbr_self H h⟩
             exact ⟨g', Finset.mem_union_right _ (Finset.mem_image.mpr ⟨(g', h), hmem', rfl⟩), Or.inr hg'⟩
         · -- Vertical neighbor: g' = g, H.Adj h' h
-          subst hg'
+          dsimp only at hh' hg'
+          rw [hg'] at hmem
           by_cases hR : (g, h') ∈ Rall
           · rcases Finset.mem_biUnion.mp hR with ⟨p, hpP, hxp⟩
             -- Crucial step: show h ∉ Ip p, so qp p = p, and g ∈ closedNbr G p!
@@ -224,20 +237,20 @@ theorem hou_lu_bound :
               intro hhI
               rcases Finset.mem_union.mp hxp with h1 | h2
               · rcases Finset.mem_image.mp h1 with ⟨h₀, hA, heq₀⟩
-                cases heq₀
-                -- h ∈ Ip p ⊆ Bp p, but h ∈ closedNbr H h' and h' ∈ Ap p! Contradiction!
+                rcases Prod.mk.inj heq₀ with ⟨_, hh0⟩
+                rw [hh0] at hA
                 have hB := (hIp_spec p).1 hhI
                 have hnbr : h ∈ closedNbr H h' := (mem_closedNbr H).mpr (Or.inr hh')
                 exact (Finset.mem_filter.mp hB).2 h' hA hnbr
               · rcases Finset.mem_image.mp h2 with ⟨h₀, hI', heq₀⟩
-                cases heq₀
-                -- Both h and h' are in independent set Ip p and adjacent! Contradiction!
+                rcases Prod.mk.inj heq₀ with ⟨_, hh0⟩
+                rw [hh0] at hI'
                 exact (hIp_spec p).2.1 h' hI' h hhI hh'
             refine ⟨qp p, Finset.mem_union_left _ (Finset.mem_image_of_mem qp hpP), ?_⟩
             have hgp : g ∈ closedNbr G p := hRp_in_nbr p (g, h') hxp
             simpa [qp, hnotI] using (mem_closedNbr G).mp hgp
           · have hh'_nbr : h' ∈ closedNbr H h :=
-              (mem_closedNbr H).mpr (Or.inr (H.symm hh'))
+              (mem_closedNbr H).mpr (Or.inr (H.adj_comm.mp hh'))
             have hmem' : (g, h') ∈ D'h :=
               Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨hmem, hR⟩, hh'_nbr⟩
             exact ⟨g, Finset.mem_union_right _ (Finset.mem_image.mpr ⟨(g, h'), hmem', rfl⟩), Or.inl rfl⟩
@@ -246,6 +259,7 @@ theorem hou_lu_bound :
         (t := closedNbr H h) (fun x hx => (Finset.mem_filter.mp hx).2)
       rw [hfib]
       refine Finset.sum_congr rfl (fun h' hh' => ?_)
+      dsimp only [gfn]
       congr 1
       ext x
       simp only [D'h, Finset.mem_filter]

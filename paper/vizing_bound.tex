@@ -7,6 +7,7 @@
 \usepackage{amsmath,amssymb,amsthm,mathtools}
 \usepackage{booktabs}
 \usepackage{array}
+\usepackage{placeins}
 \usepackage{xcolor}
 \usepackage[margin=1in]{geometry}
 \usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
@@ -105,11 +106,13 @@ Theorem~\ref{thm:main} strictly improves the universal constant from $\frac{2}{3
 \begin{theorem}[Theorem A: Asymmetric Randomized Two-Packing Decomposition Bound]\label{thm:A}
 For all finite simple graphs $G$ and $H$,
 \begin{equation}\label{eq:thmA}
+\begin{aligned}
   \gamma(G \boxp H)
-  \;\ge\;
+  &\;\ge\;
   \frac{3\gamma(G) - \rhoTwo(G)}{4}\,\gamma(H)
-  + \frac{2\gamma(G) - \rho(G)}{8}\,\rhoTwo(H)
-  - \frac{\max\bigl(0,\, \gamma(G) - \rhoTwo(G)\bigr)}{4}\,\rho(H).
+  + \frac{2\gamma(G) - \rho(G)}{8}\,\rhoTwo(H) \\
+  &\qquad - \frac{\max\bigl(0,\, \gamma(G) - \rhoTwo(G)\bigr)}{4}\,\rho(H).
+\end{aligned}
 \end{equation}
 \end{theorem}
 
@@ -353,8 +356,9 @@ By properties~(1)--(4) of $f$, every vertex $x \in \V(H)$ falls into exactly one
 \centering
 \caption{Exact local coefficient analysis for all $11$ vertex types in $\Phi(\omega) = \sum_x c_x(\omega) d(x)$.}
 \label{tab:11types}
-\renewcommand{\arraystretch}{1.22}
-\small
+\renewcommand{\arraystretch}{1.2}
+\setlength{\tabcolsep}{4.5pt}
+\footnotesize
 \begin{tabular}{@{}llllc@{}}
 \toprule
 Type & Characterization of $x \in \V(H)$ & Values of $8c_x(\omega)$ across flips & Exact $\E_\omega[c_x(\omega)]$ & $\le 1$? \\
@@ -561,7 +565,8 @@ Define $G_{10}$ on vertex set $\V(G_{10}) = C \sqcup S$, where $C = \{0, 1, 2, 3
 \caption{Structure and exact primal--dual certificates for the $10$-vertex obstruction graph $G_{10}$.}
 \label{tab:G10}
 \renewcommand{\arraystretch}{1.15}
-\small
+\setlength{\tabcolsep}{3.8pt}
+\footnotesize
 \begin{tabular}{@{}lcccccccccc@{}}
 \toprule
 Vertex $v$ & $0$ & $1$ & $2$ & $3$ & $4$ & $s_0=5$ & $s_1=6$ & $s_2=7$ & $s_3=8$ & $s_4=9$ \\
@@ -601,32 +606,34 @@ We verify each parameter directly:
 
 Every definition, auxiliary lemma, theorem, optimization case, and finite obstruction in this paper has been formalized from first principles in Lean~4 (\texttt{v4.36.0} with Mathlib \texttt{v4.36.0}) in the modular library \texttt{VizingBound} (public repository \url{https://github.com/abdulrahimiqbal/vizing-bound}). Notably, the randomized averaging argument in Section~\ref{sec:thmA} is formalized purely over finite types $\Omega = \{e \in E_{\mathrm{set}}\} \to \texttt{Bool}$ in $\N$ using $1$-bit and $2$-bit involution bijections, avoiding measure theory entirely, and all finite verifications for $G_{10}$ use kernel-checked \texttt{decide} together with the explicit primal--dual certificates $g$ and $p_4$ (zero \texttt{native\_decide}).
 
-\begin{table}[ht]
+\begin{table}[!ht]
 \centering
 \caption{Correspondence between manuscript results and verified Lean~4 declarations in \texttt{VizingBound}.}
 \label{tab:lean}
-\renewcommand{\arraystretch}{1.15}
-\small
-\begin{tabular}{@{}lll@{}}
+\renewcommand{\arraystretch}{1.18}
+\setlength{\tabcolsep}{5pt}
+\footnotesize
+\begin{tabular}{@{}p{4.3cm}l>{\raggedright\arraybackslash}p{6.5cm}@{}}
 \toprule
-Manuscript Result & Lean~4 Module & Lean~4 Declaration \\
+Manuscript Result & Module (\texttt{VizingBound/}) & Lean~4 Declaration(s) \\
 \midrule
-Lemma~\ref{lem:basic-duality} (LP duality \& hierarchy) & \texttt{VizingBound/Basic.lean} & \texttt{kPackingNum\_le\_mul\_domNum}, \texttt{two\_mul\_packingNum\_le\_twoPackingNum} \\
-Lemma~\ref{lem:bresar} (Bre\v{s}ar's lemma) & \texttt{VizingBound/SubsetDom.lean} & \texttt{bresar\_subsetDom\_lemma} \\
-K\"onig's theorem (from Hall) & \texttt{VizingBound/SubsetDom.lean} & \texttt{konig\_bipartite\_matching} \\
-Lemma~\ref{lem:steiner} (Steiner Lemmas~2.1, 2.3) & \texttt{VizingBound/SubsetDom.lean} & \texttt{steiner\_lemma\_2\_1}, \texttt{steiner\_lemma\_2\_3} \\
-Remark~\ref{rem:miracle} ($3$-line hybrid lemma) & \texttt{VizingBound/SubsetDom.lean} & \texttt{subsetDom\_miracle\_lemma} \\
-Theorem~\ref{thm:houlu} (Hou--Lu \& Steiner Cor.~3.3) & \texttt{VizingBound/HouLu.lean} & \texttt{hou\_lu\_bound}, \texttt{steiner\_cor\_3\_3} \\
-Lemmas~\ref{lem:per-vertex}--\ref{lem:leftover} & \texttt{VizingBound/RandomizedPacking.lean} & \texttt{per\_vertex\_ineq\_1..3}, \texttt{leftover\_ineq\_4} \\
-Theorem~\ref{thm:A} (Randomized 2-packing bound) & \texttt{VizingBound/RandomizedPacking.lean} & \texttt{theorem\_A\_asymmetric\_bound} \\
-Proposition~\ref{prop:4d} ($8$-case 4D optimization) & \texttt{VizingBound/Optimization.lean} & \texttt{four\_dim\_optimization} \\
-Theorem~\ref{thm:main} (Main world-record bound) & \texttt{VizingBound/Optimization.lean} & \texttt{vizing\_world\_record}, \texttt{vizing\_world\_record\_beats\_two\_thirds} \\
-Theorem~\ref{thm:B} ($10$-vertex $k=3$ obstruction) & \texttt{VizingBound/Obstruction10.lean} & \texttt{G10\_fracDom\_exact}, \texttt{G10\_refutes\_k3\_packing\_ineq}, \texttt{G10\_k3\_hierarchy\_slope\_obstruction} \\
+Lemma~\ref{lem:basic-duality} (LP duality) & \texttt{Basic.lean} & \texttt{kPackingNum\_le\_mul\_domNum}, \texttt{two\_mul\_packingNum\_le\_twoPackingNum} \\
+Lemma~\ref{lem:bresar} (Bre\v{s}ar) & \texttt{SubsetDom.lean} & \texttt{bresar\_subsetDom\_lemma} \\
+K\"onig's theorem & \texttt{SubsetDom.lean} & \texttt{konig\_bipartite\_matching} \\
+Lemma~\ref{lem:steiner} (Steiner) & \texttt{SubsetDom.lean} & \texttt{steiner\_lemma\_2\_1}, \texttt{steiner\_lemma\_2\_3} \\
+Remark~\ref{rem:miracle} (hybrid) & \texttt{SubsetDom.lean} & \texttt{subsetDom\_miracle\_lemma} \\
+Theorem~\ref{thm:houlu} (Hou--Lu) & \texttt{HouLu.lean} & \texttt{hou\_lu\_bound}, \texttt{steiner\_cor\_3\_3} \\
+Lemmas~\ref{lem:per-vertex}--\ref{lem:leftover} & \texttt{RandomizedPacking.lean} & \texttt{per\_vertex\_ineq\_1..3}, \texttt{leftover\_ineq\_4} \\
+Theorem~\ref{thm:A} (Thm.\ A) & \texttt{RandomizedPacking.lean} & \texttt{theorem\_A\_asymmetric\_bound} \\
+Proposition~\ref{prop:4d} (4D opt.) & \texttt{Optimization.lean} & \texttt{four\_dim\_optimization} \\
+Theorem~\ref{thm:main} (Main Thm.) & \texttt{Optimization.lean} & \texttt{vizing\_world\_record}, \texttt{vizing\_world\_record\_beats\_two\_thirds} \\
+Theorem~\ref{thm:B} ($G_{10}$ obstr.) & \texttt{Obstruction10.lean} & \texttt{G10\_fracDom\_exact}, \texttt{G10\_refutes\_k3\_packing\_ineq}, \texttt{G10\_k3\_hierarchy\_slope\_obstruction} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 Automated CI executes \texttt{lake build VizingBound}, runs \texttt{CheckAxioms.lean} across all $31$ headline declarations confirming dependence solely on the standard axioms \texttt{[propext, Classical.choice, Quot.sound]} (zero \texttt{sorryAx}, zero \texttt{Lean.ofReduceBool}, zero external axioms), and runs an independent zero-dependency Python verification script (\texttt{scripts/verify\_all.py}).
+\FloatBarrier
 
 \begin{thebibliography}{99}
 

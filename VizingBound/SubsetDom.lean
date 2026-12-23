@@ -61,7 +61,7 @@ theorem bresar_subsetDom_lemma (S : Finset V) :
         subsetPackingNum_mono G hS'_sub
       omega
     · -- No two distinct vertices of S have overlapping closed neighborhoods: S is a 2-packing!
-      push_neg at hpair
+      push Not at hpair
       have hP : IsTwoPacking G S := by
         rw [isTwoPacking_iff_disjoint_closedNbr]
         intro u hu w hw hne
@@ -138,6 +138,7 @@ theorem konig_bipartite_matching {α : Type*} [DecidableEq α]
     have hle := hcover_min (CA \ X) (CB ∪ N) hcov'
     have h1 : (CA \ X).card + X.card = CA.card := Finset.card_sdiff_add_card_eq_card hX_sub
     have h2 : (CB ∪ N).card = CB.card + N.card := Finset.card_union_of_disjoint hdisj_N
+    change s.card ≤ N.card
     omega
   rcases (Finset.all_card_le_biUnion_card_iff_existsInjective' t₁).mp hall₁ with ⟨f₁, hf₁_inj, hf₁_mem⟩
   -- Step 2: Hall's condition from CB to A \ CA
@@ -173,6 +174,7 @@ theorem konig_bipartite_matching {α : Type*} [DecidableEq α]
     have hle := hcover_min (CA ∪ N) (CB \ Y) hcov'
     have h1 : (CB \ Y).card + Y.card = CB.card := Finset.card_sdiff_add_card_eq_card hY_sub
     have h2 : (CA ∪ N).card = CA.card + N.card := Finset.card_union_of_disjoint hdisj_N
+    change s.card ≤ N.card
     omega
   rcases (Finset.all_card_le_biUnion_card_iff_existsInjective' t₂).mp hall₂ with ⟨f₂, hf₂_inj, hf₂_mem⟩
   -- Step 3: Glue f₁ : CA → B \ CB and f₂⁻¹ : f₂(CB) → CB into a single matching on CA ∪ f₂(CB)
@@ -274,7 +276,7 @@ theorem steiner_lemma_2_1 (S : Finset V)
     rcases Finset.mem_image.mp hb with ⟨a, ha, rfl⟩
     exact (hm_prop a ha).1
   have hdisj_AB : Disjoint MA MB :=
-    Finset.disjoint_of_subset hMA_sub hMB_sub Finset.sdiff_disjoint
+    Finset.sdiff_disjoint.mono hMA_sub hMB_sub
   have hMB_card : MB.card = MA.card := Finset.card_image_of_injOn hm_inj
   have hMAB_sub : MA ∪ MB ⊆ S :=
     Finset.union_subset (hMA_sub.trans Finset.sdiff_subset) (hMB_sub.trans hPS)
@@ -306,7 +308,7 @@ theorem steiner_lemma_2_1 (S : Finset V)
       Finset.card_sdiff_add_card_eq_card hMAB_sub
     omega
   -- 2. Define I = S \ (CA ∪ CB) and weight function f = 1_P + 1_I
-  have hdisj_C : Disjoint CA CB := Finset.disjoint_of_subset hCA hCB Finset.sdiff_disjoint
+  have hdisj_C : Disjoint CA CB := Finset.sdiff_disjoint.mono hCA hCB
   have hCAB_sub : CA ∪ CB ⊆ S :=
     Finset.union_subset (hCA.trans Finset.sdiff_subset) (hCB.trans hPS)
   let I : Finset V := S \ (CA ∪ CB)
@@ -321,7 +323,7 @@ theorem steiner_lemma_2_1 (S : Finset V)
     intro v
     have hsumv : ∑ u ∈ closedNbr G v, f u =
         (closedNbr G v ∩ P).card + (closedNbr G v ∩ I).card := by
-      simp [f, Finset.sum_add_distrib, Finset.sum_ite, Finset.filter_mem_eq_inter]
+      simp [f, Finset.sum_add_distrib]
     rw [hsumv]
     have hP1 : (closedNbr G v ∩ P).card ≤ 1 :=
       (isTwoPacking_iff_closedNbr_inter_card_le_one G P).mp hPpack v
@@ -407,7 +409,7 @@ theorem steiner_lemma_2_3 (S : Finset V) :
           _ ≤ D'.card + 1 := Finset.card_insert_le v D'
           _ = subsetDomNum G S' + 1 := by rw [hD'card]
       omega
-    · push_neg at h3
+    · push Not at h3
       have hdeg : ∀ v : V, (closedNbr G v ∩ S).card ≤ 2 := fun v => by have := h3 v; omega
       have h1 := steiner_lemma_2_1 G S hdeg
       have h2 := bresar_subsetDom_lemma G S
@@ -446,14 +448,14 @@ theorem subsetDom_miracle_lemma (S : Finset V) :
       have hpack_le : subsetPackingNum G S' ≤ subsetPackingNum G S :=
         subsetPackingNum_mono G Finset.sdiff_subset
       omega
-    · push_neg at h3
+    · push Not at h3
       have hdeg : ∀ v : V, (closedNbr G v ∩ S).card ≤ 2 := fun v => by have := h3 v; omega
       -- Since |N[v] ∩ S| ≤ 2 everywhere, 1_S is a 2-packing function, so |S| ≤ ρ^{{2}}(G)!
       let f : V → ℕ := fun u => if u ∈ S then 1 else 0
       have hf : IsKPackingFn G 2 f := by
         intro v
         have hsum : ∑ u ∈ closedNbr G v, f u = (closedNbr G v ∩ S).card := by
-          simp [f, Finset.sum_ite, Finset.filter_mem_eq_inter]
+          simp [f]
         rw [hsum]
         exact hdeg v
       have hS_le : S.card ≤ twoPackingNum G := by

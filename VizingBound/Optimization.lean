@@ -111,7 +111,7 @@ private lemma four_dim_opt_low_symm {x₁ x₂ y₁ y₂ : ℝ}
       have hnonneg : 0 ≤ (tOpt - x₂) * (1 - tOpt - x₂) / 4 := by nlinarith
       linarith
     linarith
-  · push_neg at hx2t
+  · push Not at hx2t
     by_cases hx2half : x₂ ≤ 1 / 2
     · -- Case 7: tOpt < x₂ ≤ 1/2
       apply le_trans _ (le_max_right _ _)
@@ -129,18 +129,18 @@ private lemma four_dim_opt_low_symm {x₁ x₂ y₁ y₂ : ℝ}
         nlinarith
       linarith
     · -- Case 8: 1/2 < x₂ ≤ y₂
-      push_neg at hx2half
+      push Not at hx2half
       by_cases hH : cOpt ≤ HBound x₁ y₂ ∨ cOpt ≤ HBound y₁ x₂
       · apply le_trans _ (le_max_left _ _)
         rcases hH with h1 | h2
         · exact le_trans h1 (le_max_left _ _)
         · exact le_trans h2 (le_max_right _ _)
-      · push_neg at hH
+      · push Not at hH
         rcases hH with ⟨hH1, hH2⟩
         -- From H₁ < c = 2t - t²: (1 - y₂)(t² - x₁ y₂) ≥ (y₂ - t)² ≥ 0, so x₁ y₂ ≤ t²!
         have h1_lt : y₂ < 1 := by
           by_contra hge
-          push_neg at hge
+          push Not at hge
           have hy2_eq : y₂ = 1 := le_antisymm hy21 hge
           have hH1_eq : HBound x₁ y₂ = 1 := by simp [HBound, hy2_eq]
           nlinarith
@@ -153,7 +153,7 @@ private lemma four_dim_opt_low_symm {x₁ x₂ y₁ y₂ : ℝ}
           nlinarith
         have h2_lt : x₂ < 1 := by
           by_contra hge
-          push_neg at hge
+          push Not at hge
           have hx2_eq : x₂ = 1 := le_antisymm hx21 hge
           have hH2_eq : HBound y₁ x₂ = 1 := by simp [HBound, hx2_eq]
           nlinarith
@@ -241,19 +241,19 @@ theorem four_dim_optimization {x₁ x₂ y₁ y₂ : ℝ}
   -- Remaining cases: x₁ < tOpt and y₁ < tOpt!
   have hx1t : x₁ < tOpt := by
     by_contra hge
-    push_neg at hge
+    push Not at hge
     by_cases hy2t : tOpt ≤ y₂
     · exact h1 ⟨hge, hy2t⟩
-    · push_neg at hy2t; exact h3 ⟨hge, hy2t⟩
+    · push Not at hy2t; exact h3 ⟨hge, hy2t⟩
   have hy1t : y₁ < tOpt := by
     by_contra hge
-    push_neg at hge
+    push Not at hge
     by_cases hx2t : tOpt ≤ x₂
     · exact h2 ⟨hge, hx2t⟩
-    · push_neg at hx2t; exact h4 ⟨hge, hx2t⟩
+    · push Not at hx2t; exact h4 ⟨hge, hx2t⟩
   by_cases hxy2 : x₂ ≤ y₂
   · exact four_dim_opt_low_symm hx0 hx12 hx21 hy0 hy12 hy21 hx1t hy1t hxy2
-  · push_neg at hxy2
+  · push Not at hxy2
     have hsym := four_dim_opt_low_symm hy0 hy12 hy21 hx0 hx12 hx21 hy1t hx1t (le_of_lt hxy2)
     have hcomm : max (max (HBound y₁ x₂) (HBound x₁ y₂))
                      (max (FBound y₁ y₂ x₁ x₂) (FBound x₁ x₂ y₁ y₂)) =

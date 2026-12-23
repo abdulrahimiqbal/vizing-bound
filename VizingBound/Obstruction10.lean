@@ -43,8 +43,8 @@ def g10Adj (u v : Fin 10) : Bool :=
 /-- The 10-vertex obstruction graph `G10` on `Fin 10`. -/
 def G10 : SimpleGraph (Fin 10) where
   Adj u v := g10Adj u v = true
-  symm := by decide
-  loopless := by decide
+  symm := ⟨by decide⟩
+  loopless := ⟨by decide⟩
 
 instance : DecidableRel G10.Adj := fun u v => inferInstanceAs (Decidable (g10Adj u v = true))
 
@@ -97,7 +97,7 @@ theorem G10_subsetDomNum : subsetDomNum G10 S10 = 3 := by
   · rcases exists_subsetDomSet G10 S10 with ⟨D, hDcard, hDdom⟩
     rw [dominates_iff_closedNbr] at hDdom
     by_contra hlt
-    push_neg at hlt
+    push Not at hlt
     have hle2 : D.card ≤ 2 := by omega
     by_cases hD0 : D = ∅
     · subst hD0
