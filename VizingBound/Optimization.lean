@@ -1,6 +1,6 @@
 import VizingBound.HouLu
 import VizingBound.RandomizedPacking
-import Mathlib.Data.Real.Sqrt
+import Mathlib.Analysis.Real.Sqrt
 
 /-!
 # 4D Algebraic Optimization and the Main World-Record Bound on Vizing's Conjecture
@@ -27,7 +27,7 @@ noncomputable def cOpt : ℝ := (39 - Real.sqrt 21) / 50
 def HBound (x₁ y₂ : ℝ) : ℝ := x₁ + y₂ * (1 - x₁)
 
 /-- Normalized Theorem A bound `F(x₁, x₂, y₁, y₂)`. -/
-def FBound (x₁ x₂ y₁ y₂ : ℝ) : ℝ :=
+noncomputable def FBound (x₁ x₂ y₁ y₂ : ℝ) : ℝ :=
   3 / 4 - x₂ / 2 + y₂ * (1 / 2 - x₁ / 4) - y₁ * max 0 (1 / 4 - x₂ / 2)
 
 lemma sqrt21_sq : Real.sqrt 21 ^ 2 = 21 :=
@@ -96,7 +96,7 @@ private lemma four_dim_opt_low_symm {x₁ x₂ y₁ y₂ : ℝ}
     have hpos : 0 ≤ 1 / 4 - x₂ / 2 := by linarith
     have hF1 : FBound x₁ x₂ y₁ y₂ =
         3 / 4 - x₂ / 2 + y₂ * (1 / 2 - x₁ / 4) - y₁ * (1 / 4 - x₂ / 2) := by
-      simp [FBound, max_eq_right hpos]
+      rw [FBound, max_eq_right hpos]
     rw [hF1, hcF]
     -- First drop y₁ ≤ y₂, then x₁ ≤ x₂, then y₂ ≥ x₂, then factor (t - x₂)(1 - t - x₂) ≥ 0
     have hstep1 : 3 / 4 - x₂ / 2 + y₂ * (1 / 4 + x₂ / 2 - x₁ / 4) ≤
@@ -149,8 +149,15 @@ private lemma four_dim_opt_low_symm {x₁ x₂ y₁ y₂ : ℝ}
               (y₂ - tOpt) ^ 2 + y₂ * (cOpt - HBound x₁ y₂) := by
             simp only [HBound, hcH]; ring
           have hnonneg : 0 ≤ (1 - y₂) * (tOpt ^ 2 - x₁ * y₂) := by
-            rw [hkey]; nlinarith [sq_nonneg (y₂ - tOpt)]
-          nlinarith
+            rw [hkey]
+            have h1 := sq_nonneg (y₂ - tOpt)
+            have h2 : 0 ≤ y₂ * (cOpt - HBound x₁ y₂) := mul_nonneg (by linarith) (by linarith)
+            linarith
+          by_contra hgt
+          push Not at hgt
+          have hneg : (1 - y₂) * (tOpt ^ 2 - x₁ * y₂) < 0 :=
+            mul_neg_of_pos_of_neg (by linarith) (by linarith)
+          linarith
         have h2_lt : x₂ < 1 := by
           by_contra hge
           push Not at hge
@@ -162,15 +169,22 @@ private lemma four_dim_opt_low_symm {x₁ x₂ y₁ y₂ : ℝ}
               (x₂ - tOpt) ^ 2 + x₂ * (cOpt - HBound y₁ x₂) := by
             simp only [HBound, hcH]; ring
           have hnonneg : 0 ≤ (1 - x₂) * (tOpt ^ 2 - y₁ * x₂) := by
-            rw [hkey]; nlinarith [sq_nonneg (x₂ - tOpt)]
-          nlinarith
+            rw [hkey]
+            have h1 := sq_nonneg (x₂ - tOpt)
+            have h2 : 0 ≤ x₂ * (cOpt - HBound y₁ x₂) := mul_nonneg (by linarith) (by linarith)
+            linarith
+          by_contra hgt
+          push Not at hgt
+          have hneg : (1 - x₂) * (tOpt ^ 2 - y₁ * x₂) < 0 :=
+            mul_neg_of_pos_of_neg (by linarith) (by linarith)
+          linarith
         -- Now (F₁ + F₂)/2 = 3/4 - (x₁ y₂ + y₁ x₂)/8 ≥ 3/4 - t²/4 > c!
         have hF1 : FBound x₁ x₂ y₁ y₂ = 3 / 4 - x₂ / 2 + y₂ * (1 / 2 - x₁ / 4) := by
           have hneg : 1 / 4 - x₂ / 2 ≤ 0 := by linarith
-          simp [FBound, max_eq_left hneg]
+          rw [FBound, max_eq_left hneg]; ring
         have hF2 : FBound y₁ y₂ x₁ x₂ = 3 / 4 - y₂ / 2 + x₂ * (1 / 2 - y₁ / 4) := by
           have hneg : 1 / 4 - y₂ / 2 ≤ 0 := by linarith
-          simp [FBound, max_eq_left hneg]
+          rw [FBound, max_eq_left hneg]; ring
         have havg : cOpt ≤ (FBound x₁ x₂ y₁ y₂ + FBound y₁ y₂ x₁ x₂) / 2 := by
           rw [hF1, hF2, hcF]
           nlinarith
@@ -209,7 +223,7 @@ theorem four_dim_optimization {x₁ x₂ y₁ y₂ : ℝ}
     have hpos : 0 ≤ 1 / 4 - y₂ / 2 := by linarith [h3.2]
     have hF2 : FBound y₁ y₂ x₁ x₂ =
         3 / 4 - y₂ / 2 + x₂ * (1 / 2 - y₁ / 4) - x₁ * (1 / 4 - y₂ / 2) := by
-      simp [FBound, max_eq_right hpos]
+      rw [FBound, max_eq_right hpos]
     rw [hF2, hcF]
     have hs1 : 3 / 4 - y₂ / 2 + x₁ * (1 / 4 + y₂ / 2 - y₁ / 4) ≤
         3 / 4 - y₂ / 2 + x₂ * (1 / 2 - y₁ / 4) - x₁ * (1 / 4 - y₂ / 2) := by
@@ -227,7 +241,7 @@ theorem four_dim_optimization {x₁ x₂ y₁ y₂ : ℝ}
     have hpos : 0 ≤ 1 / 4 - x₂ / 2 := by linarith [h4.2]
     have hF1 : FBound x₁ x₂ y₁ y₂ =
         3 / 4 - x₂ / 2 + y₂ * (1 / 2 - x₁ / 4) - y₁ * (1 / 4 - x₂ / 2) := by
-      simp [FBound, max_eq_right hpos]
+      rw [FBound, max_eq_right hpos]
     rw [hF1, hcF]
     have hs1 : 3 / 4 - x₂ / 2 + y₁ * (1 / 4 + x₂ / 2 - x₁ / 4) ≤
         3 / 4 - x₂ / 2 + y₂ * (1 / 2 - x₁ / 4) - y₁ * (1 / 4 - x₂ / 2) := by
@@ -359,7 +373,8 @@ theorem vizing_world_record {V W : Type*} [Fintype V] [Fintype W] [DecidableEq V
             max 0 (1 / 4 - x₂ / 2)) * ((domNum G : ℝ) * (domNum H : ℝ)) =
             (max 0 (1 / 4 - x₂ / 2) * (domNum G : ℝ)) * (packingNum H : ℝ) := by
           field_simp
-        simpa [x₂, hmax] using h1
+        rw [hmax] at h1
+        exact h1
       linarith
     linarith
   have hF2 : FBound y₁ y₂ x₁ x₂ * ((domNum G : ℝ) * (domNum H : ℝ)) ≤ (domNum (boxProd G H) : ℝ) := by
@@ -397,7 +412,8 @@ theorem vizing_world_record {V W : Type*} [Fintype V] [Fintype W] [DecidableEq V
             max 0 (1 / 4 - y₂ / 2)) * ((domNum G : ℝ) * (domNum H : ℝ)) =
             (max 0 (1 / 4 - y₂ / 2) * (domNum H : ℝ)) * (packingNum G : ℝ) := by
           field_simp
-        simpa [y₂, hmax] using h1
+        rw [hmax] at h1
+        exact h1
       linarith
     linarith
   -- Apply 4D optimization!
