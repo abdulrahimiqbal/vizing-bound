@@ -2,7 +2,7 @@ import Mathlib.Combinatorics.SimpleGraph.Basic
 import Mathlib.Combinatorics.SimpleGraph.Prod
 import Mathlib.Data.Finset.Card
 import Mathlib.Data.Fintype.Card
-import Mathlib.Data.Nat.Lattice
+import Mathlib.Order.Lattice.Nat
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic
@@ -27,18 +27,25 @@ abbrev boxProd {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W) : SimpleGra
 
 section Neighborhoods
 
-variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+variable {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
 /-- Open neighborhood of `v` in `G`. -/
 def openNbr (v : V) : Finset V :=
   Finset.univ.filter (fun u => G.Adj v u)
 
+@[simp] lemma mem_openNbr {u v : V} : u ∈ openNbr G v ↔ G.Adj v u := by
+  simp [openNbr]
+
+lemma not_mem_openNbr_self (v : V) : v ∉ openNbr G v := by
+  simp [openNbr]
+
+section ClosedNbr
+
+variable [DecidableEq V]
+
 /-- Closed neighborhood `N_G[v] = {v} ∪ N_G(v)`. -/
 def closedNbr (v : V) : Finset V :=
   Finset.univ.filter (fun u => u = v ∨ G.Adj v u)
-
-@[simp] lemma mem_openNbr {u v : V} : u ∈ openNbr G v ↔ G.Adj v u := by
-  simp [openNbr]
 
 @[simp] lemma mem_closedNbr {u v : V} : u ∈ closedNbr G v ↔ u = v ∨ G.Adj v u := by
   simp [closedNbr]
@@ -48,9 +55,6 @@ lemma mem_closedNbr_self (v : V) : v ∈ closedNbr G v := by
 
 lemma mem_closedNbr_comm {u v : V} : u ∈ closedNbr G v ↔ v ∈ closedNbr G u := by
   simp only [mem_closedNbr, eq_comm, G.adj_comm]
-
-lemma not_mem_openNbr_self (v : V) : v ∉ openNbr G v := by
-  simp [openNbr]
 
 lemma closedNbr_eq_insert_openNbr (v : V) : closedNbr G v = insert v (openNbr G v) := by
   ext u
@@ -64,6 +68,8 @@ lemma openNbr_subset_closedNbr (v : V) : openNbr G v ⊆ closedNbr G v := by
 lemma mem_closedNbr_iff_eq_or_mem_openNbr {u v : V} :
     u ∈ closedNbr G v ↔ u = v ∨ u ∈ openNbr G v := by
   simp [mem_closedNbr, mem_openNbr]
+
+end ClosedNbr
 
 end Neighborhoods
 
@@ -160,7 +166,7 @@ lemma domNum_le_subsetDomNum_add_compl [Fintype V] [DecidableEq V] (S : Finset V
     domNum G ≤ subsetDomNum G (Finset.univ \ S) + subsetDomNum G S := by
   have hunion : (Finset.univ \ S) ∪ S = Finset.univ := by
     ext v
-    simp [em]
+    simp
   calc domNum G
       = subsetDomNum G ((Finset.univ \ S) ∪ S) := by rw [domNum, hunion]
     _ ≤ subsetDomNum G (Finset.univ \ S) + subsetDomNum G S :=
@@ -190,32 +196,31 @@ end Domination
 
 section BoxProdSymmetry
 
+private lemma domNum_boxProd_le {A B : Type*} [Fintype A] [Fintype B]
+    (GA : SimpleGraph A) (GB : SimpleGraph B) :
+    domNum (boxProd GA GB) ≤ domNum (boxProd GB GA) := by
+  classical
+  rcases exists_domSet (boxProd GB GA) with ⟨D, hcard, hdom⟩
+  let D' : Finset (A × B) := D.image Prod.swap
+  have hdom' : IsDomSet (boxProd GA GB) D' := by
+    intro ⟨a, b⟩ _
+    rcases hdom (b, a) (Finset.mem_univ _) with ⟨⟨b', a'⟩, hmem, heq | hadj⟩
+    · refine ⟨(a', b'), Finset.mem_image.mpr ⟨(b', a'), hmem, rfl⟩, Or.inl ?_⟩
+      cases heq
+      rfl
+    · refine ⟨(a', b'), Finset.mem_image.mpr ⟨(b', a'), hmem, rfl⟩, Or.inr ?_⟩
+      rcases hadj with ⟨hb, ha⟩ | ⟨ha, hb⟩
+      · exact Or.inr ⟨hb, ha⟩
+      · exact Or.inl ⟨ha, hb⟩
+  calc domNum (boxProd GA GB)
+      ≤ D'.card := domNum_le (boxProd GA GB) hdom'
+    _ ≤ D.card := Finset.card_image_le
+    _ = domNum (boxProd GB GA) := hcard
+
 lemma domNum_boxProd_comm {V W : Type*} [Fintype V] [Fintype W]
     (G : SimpleGraph V) (H : SimpleGraph W) :
-    domNum (boxProd G H) = domNum (boxProd H G) := by
-  classical
-  have hle : ∀ {A B : Type*} [Fintype A] [Fintype B]
-      (GA : SimpleGraph A) (GB : SimpleGraph B),
-      domNum (boxProd GA GB) ≤ domNum (boxProd GB GA) := by
-    intro A B _ _ GA GB
-    classical
-    rcases exists_domSet (boxProd GB GA) with ⟨D, hcard, hdom⟩
-    let D' : Finset (A × B) := D.image Prod.swap
-    have hdom' : IsDomSet (boxProd GA GB) D' := by
-      intro ⟨a, b⟩ _
-      rcases hdom (b, a) (Finset.mem_univ _) with ⟨⟨b', a'⟩, hmem, heq | hadj⟩
-      · refine ⟨(a', b'), Finset.mem_image.mpr ⟨(b', a'), hmem, rfl⟩, Or.inl ?_⟩
-        cases heq
-        rfl
-      · refine ⟨(a', b'), Finset.mem_image.mpr ⟨(b', a'), hmem, rfl⟩, Or.inr ?_⟩
-        rcases hadj with ⟨hb, ha⟩ | ⟨ha, hb⟩
-        · exact Or.inr ⟨hb, ha⟩
-        · exact Or.inl ⟨ha, hb⟩
-    calc domNum (boxProd GA GB)
-        ≤ D'.card := domNum_le (boxProd GA GB) hdom'
-      _ ≤ D.card := Finset.card_image_le
-      _ = domNum (boxProd GB GA) := hcard
-  exact le_antisymm (hle G H) (hle H G)
+    domNum (boxProd G H) = domNum (boxProd H G) :=
+  le_antisymm (domNum_boxProd_le G H) (domNum_boxProd_le H G)
 
 end BoxProdSymmetry
 
@@ -359,7 +364,7 @@ lemma exists_kPackingFn (k : ℕ) :
 lemma kDomNum_set_nonempty (k : ℕ) :
     {m : ℕ | ∃ g : V → ℕ, IsKDomFn G k g ∧ ∑ u : V, g u = m}.Nonempty := by
   refine ⟨k * Fintype.card V, fun _ => k, fun v => ?_, ?_⟩
-  · exact Finset.single_le_sum (fun _ _ => Nat.zero_le _) (mem_closedNbr_self G v)
+  · exact Finset.single_le_sum (f := fun _ => k) (fun _ _ => Nat.zero_le _) (mem_closedNbr_self G v)
   · simp [Nat.mul_comm]
 
 lemma kDomNum_le {k : ℕ} {g : V → ℕ} (hg : IsKDomFn G k g) :
@@ -400,7 +405,7 @@ lemma kPackingFn_kDomFn_duality {k m : ℕ} {f g : V → ℕ}
     simp_rw [hL, hR]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl (fun u _ => Finset.sum_congr rfl (fun v _ => ?_))
-    simp [mem_closedNbr_comm]
+    simp only [mem_closedNbr_comm]
   have h2 : ∑ u : V, g u * (∑ v ∈ closedNbr G u, f v) ≤ k * (∑ u : V, g u) := by
     rw [Finset.mul_sum]
     refine Finset.sum_le_sum (fun u _ => ?_)
