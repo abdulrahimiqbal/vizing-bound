@@ -1,0 +1,695 @@
+\documentclass[11pt,a4paper]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[margin=1in]{geometry}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\V}{V}
+\newcommand{\Edge}{E}
+\newcommand{\Nbr}{N}
+\newcommand{\boxp}{\mathbin{\square}}
+\newcommand{\rhoTwo}{\rho^{\{2\}}}
+\newcommand{\rhoThree}{\rho^{\{3\}}}
+\newcommand{\rhoK}[1]{\rho^{\{#1\}}}
+\newcommand{\gamK}[1]{\gamma^{\{#1\}}}
+
+\title[Breaking the Two-Thirds Barrier for Vizing's Conjecture]{Breaking the Two-Thirds Barrier for Vizing's Conjecture\\
+via Randomized Two-Packing Decomposition}
+
+\author{Abdul Rahim Iqbal}
+\date{December 23, 2026}
+\subjclass[2020]{Primary 05C69; Secondary 05C76.}
+\keywords{Vizing's conjecture, domination number, Cartesian product of graphs, $2$-packing function, randomized decomposition, formal verification, Lean~4.}
+
+\begin{document}
+
+\begin{abstract}
+Vizing's conjecture (1963/1968) asserts that $\gamma(G \boxp H) \ge \gamma(G)\gamma(H)$ for all finite simple graphs $G$ and $H$. Following the seminal $\frac{1}{2}$-bound of Clark and Suen (2000), Steiner (2026) achieved the first universal constant-factor improvement to $\frac{5+\sqrt{73}}{24} \approx 0.5643$, and Aliabadi and Krop (2026) subsequently raised the universal constant to $\frac{2}{3}$ while showing that their deterministic $2$-packing partition framework cannot surpass $\frac{2}{3}$.
+
+In this paper, we strictly break the $\frac{2}{3}$ barrier and prove that for all finite simple graphs $G$ and $H$,
+\[
+  \gamma(G \boxp H) \;\ge\; \frac{39 - \sqrt{21}}{50}\,\gamma(G)\gamma(H) \;\approx\; 0.6883484861\,\gamma(G)\gamma(H),
+\]
+an improvement of $+0.02168$ over $\frac{2}{3}$ that closes $6.5\%$ of the remaining gap to~$1$. Our main new engine is an asymmetric bound (\textbf{Theorem~A}) obtained by decomposing a maximum $2$-packing function $f \colon \V(H) \to \{0,1,2\}$ into weight-$2$ vertices, isolated weight-$1$ vertices, and vertex-disjoint weight-$1$ edges, and then forming a random independent set $I(\omega) \subseteq \V(H)$ by independently selecting one endpoint from each matched edge. Exact averaging of a single weighted counting functional over all $2^{r_e}$ outcomes verifies all $11$ vertex-neighborhood types and produces an exact algebraic cancellation:
+\[
+  \gamma(G \boxp H)
+  \;\ge\;
+  \frac{3\gamma(G) - \rhoTwo(G)}{4}\,\gamma(H)
+  + \frac{2\gamma(G) - \rho(G)}{8}\,\rhoTwo(H)
+  - \frac{\max\bigl(0,\, \gamma(G) - \rhoTwo(G)\bigr)}{4}\,\rho(H).
+\]
+Combining Theorem~A with its mirror image and the Hou--Lu / Steiner bound reduces the universal constant to an elementary $8$-case four-dimensional optimization attained simultaneously at $x_1 = x_2 = y_1 = y_2 = t := \frac{9 - \sqrt{21}}{10}$.
+
+Finally, we explain why the natural $k = 3$ linear packing hierarchy cannot improve this constant at the tight point (\textbf{Theorem~B}): we exhibit an explicit $10$-vertex graph $G_{10}$ with a $5$-vertex independent set $S$ satisfying $|\Nbr_{G_{10}}[v] \cap S| \le 3$ everywhere, $\gamma_{G_{10}}(S) = \gamma(G_{10}) = 3$, $\rho(G_{10}) = 2$, $\rhoTwo(G_{10}) = 4$, $\rhoThree(G_{10}) = 6$, and exact fractional domination number $\gamma_f(G_{10}) = \frac{9}{4}$. This single graph refutes both $4\gamma_G(S) \le |S| + \rhoThree(G) + \rhoTwo(G) - 2\rho(G)$ ($12 > 11$) and $4\gamma_G(S) \le |S| + 3\gamma_f(G)$ ($12 > 11.75$), and forces every valid linear $k = 3$ subset-domination inequality to yield a strictly weaker leftover slope than Steiner's $k = 2$ bound at $t$.
+
+Every result in this paper---including self-contained proofs of Bre\v{s}ar's lemma, K\"onig's theorem, Steiner's lemmas, the Hou--Lu bound, Theorem~A, the $4$D optimization, the Main Theorem, and the $10$-vertex obstruction $G_{10}$---is formally verified from first principles in Lean~4 (\texttt{v4.36.0} / Mathlib) with zero \texttt{sorry}, zero \texttt{native\_decide}, and standard axioms only.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+For a finite simple graph $G = (\V(G), \Edge(G))$, let $\Nbr_G(v)$ and $\Nbr_G[v] = \Nbr_G(v) \cup \{v\}$ denote the open and closed neighborhoods of $v \in \V(G)$. A subset $D \subseteq \V(G)$ \emph{dominates} $S \subseteq \V(G)$ if $\Nbr_G[v] \cap D \neq \varnothing$ for every $v \in S$; the minimum cardinality of such a set is the \emph{subset domination number} $\gamma_G(S)$, and $\gamma(G) := \gamma_G(\V(G))$ is the \emph{domination number} of $G$ (with $\gamma(\varnothing) = 0$ for the empty graph). The \emph{Cartesian product} $G \boxp H$ has vertex set $\V(G) \times \V(H)$ and edges joining $(g,h)$ to $(g',h')$ whenever either $gg' \in \Edge(G)$ and $h = h'$, or $g = g'$ and $hh' \in \Edge(H)$.
+
+Vizing's conjecture~\cite{Vizing1963,Vizing1968} is among the foremost open problems in graph domination theory (see~\cite{BresarEtAl2012,Haynes2023}): for all finite graphs $G$ and $H$,
+\[
+  \gamma(G \boxp H) \;\ge\; \gamma(G)\gamma(H).
+\]
+After Clark and Suen~\cite{ClarkSuen2000} established the landmark universal bound $\gamma(G \boxp H) \ge \frac{1}{2}\gamma(G)\gamma(H)$---later refined by additive lower-order terms by Suen and Tarr~\cite{SuenTarr2012} and Zerbib~\cite{Zerbib2019}, and by a packing-dependent bound of Bre\v{s}ar~\cite{Bresar2017}---a quarter century elapsed before the universal multiplicative constant $\frac{1}{2}$ was surpassed. In 2026, two rapid breakthroughs transformed the landscape:
+\begin{itemize}
+  \item Steiner~\cite{Steiner2026} introduced the subset-domination estimate $\gamma_G(S) \le \frac{|S| + \rhoTwo(G)}{3}$ in terms of the $2$-packing-function number $\rhoTwo(G)$ (defined below), combined it with Bre\v{s}ar's bound and a theorem of Hou and Lu~\cite{HouLu2009}, and proved the first universal improvement over $\frac{1}{2}$:
+  \[
+    \gamma(G \boxp H) \;\ge\; \frac{5 + \sqrt{73}}{24}\,\gamma(G)\gamma(H) \;\approx\; 0.5643\,\gamma(G)\gamma(H).
+  \]
+  \item Aliabadi and Krop~\cite{AliabadiKrop2026} refined Bre\v{s}ar's partition method by isolating the closed neighborhoods of a $2$-packing $P \subseteq \V(H)$ and keeping packing-part and leftover-part counts separate, proving
+  \[
+    \gamma(G \boxp H) \;\ge\; \frac{2\gamma(G)\gamma(H) + |\rho(H)\gamma(G) - \rho(G)\gamma(H)|}{3} \;\ge\; \frac{2}{3}\,\gamma(G)\gamma(H).
+  \]
+  Moreover, Aliabadi and Krop~\cite[Proposition~5.1]{AliabadiKrop2026} proved that combining all inequalities in their framework with those of Steiner and Hou--Lu cannot improve the constant beyond $\frac{2}{3}$: the minimum is trapped at $(x_1, x_2, y_1, y_2) = (p, \frac{1}{2}, p, \frac{1}{2})$ for $0 < p \le \frac{1}{3}$, where $x_1 = \rho(G)/\gamma(G)$, $x_2 = \rhoTwo(G)/(2\gamma(G))$, $y_1 = \rho(H)/\gamma(H)$, and $y_2 = \rhoTwo(H)/(2\gamma(H))$.
+\end{itemize}
+
+\subsection{Main results}
+
+To break the $\frac{2}{3}$ barrier, one must extract a positive gain precisely in the regime identified in~\cite{AliabadiKrop2026}: $\rho(H) \ll \gamma(H)$ while $\rhoTwo(H) \approx \gamma(H)$. In that regime, a maximum $2$-packing $P \subseteq \V(H)$ is too small to carry the partition, whereas a maximum $2$-packing \emph{function} $f \colon \V(H) \to \{0,1,2\}$ still has substantial total weight $\rhoTwo(H)$. However, the support of $f$ is no longer a $2$-packing: vertices of weight~$1$ can share neighbors and even form vertex-disjoint edges. Our key insight is to \emph{randomly round} each matched edge of weight-$1$ vertices independently to one of its two endpoints, obtaining a random independent set $I(\omega) \subseteq \V(H)$ whose leftover complement $W(I(\omega))$ still obeys the full Steiner leftover inequality, while the exact expected overlap across all $11$ local neighborhood types stays bounded by~$1$.
+
+\begin{theorem}[Main Theorem]\label{thm:main}
+For all finite simple graphs $G$ and $H$,
+\[
+  \gamma(G \boxp H) \;\ge\; \frac{39 - \sqrt{21}}{50}\,\gamma(G)\gamma(H) \;\approx\; 0.6883484861\,\gamma(G)\gamma(H).
+\]
+\end{theorem}
+
+Theorem~\ref{thm:main} strictly improves the universal constant from $\frac{2}{3} \approx 0.666667$ to $\frac{39 - \sqrt{21}}{50} \approx 0.688348$, a gain of $+0.021682$ closing $6.5\%$ of the remaining gap between $\frac{2}{3}$ and~$1$. It is derived by combining the Hou--Lu / Steiner inequality with our new randomized two-packing decomposition bound.
+
+\begin{theorem}[Theorem A: Asymmetric Randomized Two-Packing Decomposition Bound]\label{thm:A}
+For all finite simple graphs $G$ and $H$,
+\begin{equation}\label{eq:thmA}
+  \gamma(G \boxp H)
+  \;\ge\;
+  \frac{3\gamma(G) - \rhoTwo(G)}{4}\,\gamma(H)
+  + \frac{2\gamma(G) - \rho(G)}{8}\,\rhoTwo(H)
+  - \frac{\max\bigl(0,\, \gamma(G) - \rhoTwo(G)\bigr)}{4}\,\rho(H).
+\end{equation}
+\end{theorem}
+
+Notice how Theorem~\ref{thm:A} behaves in the Aliabadi--Krop bottleneck $(x_1, x_2, y_1, y_2) = (p, \frac{1}{2}, p, \frac{1}{2})$: because $\rhoTwo(G) = \gamma(G)$, the negative correction term vanishes identically, and~\eqref{eq:thmA} yields
+\[
+  \frac{\gamma(G \boxp H)}{\gamma(G)\gamma(H)}
+  \;\ge\; \frac{1}{2} + \frac{1}{2}\left(\frac{1}{2} - \frac{p}{4}\right)
+  \;=\; \frac{3}{4} - \frac{p}{8} \;\ge\; \frac{17}{24} \approx 0.7083 \;>\; \frac{2}{3}
+\]
+for all $0 \le p \le \frac{1}{3}$, decisively demolishing the $\frac{2}{3}$ wall!
+
+A natural next question is whether extending Steiner's $k = 2$ subset-domination lemma $3\gamma_G(S) \le |S| + \rhoTwo(G)$ to $k = 3$ via $\rhoThree(G)$ or the fractional domination number $\gamma_f(G)$ could push the constant past $\frac{39 - \sqrt{21}}{50}$. Our third theorem shows that the natural $k = 3$ linear packing hierarchy hits a sharp combinatorial obstruction already on $10$ vertices.
+
+\begin{theorem}[Theorem B: $10$-Vertex $k = 3$ Packing-Hierarchy Obstruction]\label{thm:B}
+There exists an explicit $10$-vertex graph $G_{10}$ and a $5$-vertex independent subset $S \subseteq \V(G_{10})$ such that $|\Nbr_{G_{10}}[v] \cap S| \le 3$ for every $v \in \V(G_{10})$, yet
+\[
+  \gamma_{G_{10}}(S) = \gamma(G_{10}) = 3, \qquad
+  \rho(G_{10}) = 2, \qquad
+  \rhoTwo(G_{10}) = 4, \qquad
+  \rhoThree(G_{10}) = 6, \qquad
+  \gamma_f(G_{10}) = \frac{9}{4}.
+\]
+Consequently:
+\begin{enumerate}
+  \item Both the candidate $k = 3$ packing inequality $4\gamma_G(S) \le |S| + \rhoThree(G) + \rhoTwo(G) - 2\rho(G)$ ($12 > 11$) and the fractional inequality $4\gamma_G(S) \le |S| + 3\gamma_f(G)$ ($12 > 11.75$) are false.
+  \item Any universally valid linear inequality $4\gamma_G(S) \le |S| + \alpha_3\rhoThree(G) + \alpha_2\rhoTwo(G) + \alpha_1\rho(G)$ must satisfy $3\alpha_3 + 2\alpha_2 + \alpha_1 \ge \frac{7}{2}$. In particular, at the tight point $t = \frac{9 - \sqrt{21}}{10}$ of Theorem~\ref{thm:main}, its leftover-part slope $\frac{4}{5}\bigl(1 - \frac{3\alpha_3 + 2\alpha_2 + \alpha_1}{4}t\bigr)$ is strictly smaller than Steiner's $k = 2$ leftover slope $\frac{3}{4}\bigl(1 - \frac{2}{3}t\bigr)$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Organization and formal verification}
+
+Section~\ref{sec:aux} collects the notation and presents self-contained proofs of every auxiliary ingredient: Bre\v{s}ar's lemma, Steiner's lemmas (via K\"onig's theorem), a short $3$-line packing-hybrid subset-domination lemma, and a self-contained maximal-independent-set proof of Hou--Lu's theorem and Steiner's Corollary~3.3. Section~\ref{sec:thmA} proves Theorem~\ref{thm:A} by exact finite averaging over $2^{r_e}$ outcomes. Section~\ref{sec:opt} establishes the $8$-case four-dimensional algebraic optimization and proves Theorem~\ref{thm:main}. Section~\ref{sec:obstruction} constructs $G_{10}$ and proves Theorem~\ref{thm:B}. Section~\ref{sec:lean} documents our complete, axiom-audited Lean~4 formalization.
+
+\section{Preliminaries and Self-Contained Auxiliary Lemmas}\label{sec:aux}
+
+For a finite simple graph $G$ and $k \in \N$, a function $f \colon \V(G) \to \N$ is a \emph{$k$-packing function} if $f(\Nbr_G[v]) := \sum_{u \in \Nbr_G[v]} f(u) \le k$ for every $v \in \V(G)$, and a \emph{$k$-dominating function} if $f(\Nbr_G[v]) \ge k$ for every $v \in \V(G)$~\cite{GoddardHenning2020}. We write $\rhoK{k}(G)$ for the maximum total weight $f(\V(G))$ of a $k$-packing function and $\gamK{k}(G)$ for the minimum total weight of a $k$-dominating function. A subset $P \subseteq \V(G)$ is a \emph{$2$-packing} if the closed neighborhoods $\Nbr_G[p]$ ($p \in P$) are pairwise disjoint, equivalently $|\Nbr_G[v] \cap P| \le 1$ for all $v \in \V(G)$. Thus $\rho(G) := \rhoK{1}(G)$ is the maximum size of a $2$-packing, and $\rho_G(S)$ denotes the maximum size of a $2$-packing contained in $S \subseteq \V(G)$.
+
+\begin{lemma}[LP Duality and Basic Parameter Hierarchy]\label{lem:basic-duality}
+For every finite simple graph $G$ and all $k, m \in \N$:
+\begin{enumerate}
+  \item $m\,\rhoK{k}(G) \le k\,\gamK{m}(G)$;
+  \item $k\,\rho(G) \le \rhoK{k}(G) \le k\,\gamma(G)$; in particular $2\rho(G) \le \rhoTwo(G) \le 2\gamma(G)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Let $f$ be a maximum $k$-packing function and $g$ a minimum $m$-dominating function on $G$. By symmetry of $u \in \Nbr_G[v] \iff v \in \Nbr_G[u]$,
+\[
+  m\,\rhoK{k}(G) = \sum_{v \in \V(G)} m f(v)
+  \le \sum_{v \in \V(G)} f(v) \sum_{u \in \Nbr_G[v]} g(u)
+  = \sum_{u \in \V(G)} g(u) \sum_{v \in \Nbr_G[u]} f(v)
+  \le k\,\gamK{m}(G).
+\]
+Taking $m = 1$ and noting that the indicator of a minimum dominating set is a $1$-dominating function gives $\rhoK{k}(G) \le k\,\gamK{1}(G) \le k\,\gamma(G)$. Scaling a maximum $1$-packing function by $k$ yields $k\,\rho(G) \le \rhoK{k}(G)$.
+\end{proof}
+
+\begin{lemma}[Bre\v{s}ar's Subset-Domination Lemma~\cite{Bresar2017,Steiner2026}]\label{lem:bresar}
+For every finite simple graph $G$ and every $S \subseteq \V(G)$,
+\[
+  2\gamma_G(S) \;\le\; |S| + \rho_G(S) \;\le\; |S| + \rho(G).
+\]
+\end{lemma}
+
+\begin{proof}
+We proceed by strong induction on $|S|$. If there exist distinct $u, w \in S$ with $d \in \Nbr_G[u] \cap \Nbr_G[w]$, set $S' := S \setminus \{u, w\}$. Then $|S'| = |S| - 2$, $\rho_G(S') \le \rho_G(S)$, and adding $d$ to a minimum dominating set of $S'$ yields $\gamma_G(S) \le \gamma_G(S') + 1$, so by the induction hypothesis $2\gamma_G(S) \le 2\gamma_G(S') + 2 \le |S'| + \rho_G(S') + 2 \le |S| + \rho_G(S)$. Otherwise, the closed neighborhoods of vertices in $S$ are pairwise disjoint, so $S$ itself is a $2$-packing in $S$; hence $|S| \le \rho_G(S)$ and $2\gamma_G(S) \le 2|S| \le |S| + \rho_G(S)$.
+\end{proof}
+
+\begin{lemma}[Steiner~\cite{Steiner2026}, Lemmas~2.1 and~2.3]\label{lem:steiner}
+For every finite simple graph $G$ and every $S \subseteq \V(G)$:
+\begin{enumerate}
+  \item If $|\Nbr_G[v] \cap S| \le 2$ for every $v \in \V(G)$, then $\gamma_G(S) + \rho_G(S) \le \rhoTwo(G)$.
+  \item In general, $3\gamma_G(S) \le |S| + \rhoTwo(G)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(1), let $P \subseteq S$ be a $2$-packing of size $|P| = \rho_G(S)$, and form the bipartite graph $B$ on $(S \setminus P) \sqcup P$ where $a \in S \setminus P$ and $b \in P$ are adjacent iff $\Nbr_G[a] \cap \Nbr_G[b] \neq \varnothing$. By K\"onig's theorem (which follows from Hall's marriage theorem applied to both sides of a minimum vertex cover), $B$ admits a vertex cover $C_A \cup C_B$ ($C_A \subseteq S \setminus P$, $C_B \subseteq P$) and a matching $M = \{a_1 b_1, \dots, a_m b_m\}$ of size $m = |C_A| + |C_B|$. Picking $d_i \in \Nbr_G[a_i] \cap \Nbr_G[b_i]$, the set $(S \setminus \{a_1, b_1, \dots, a_m, b_m\}) \cup \{d_1, \dots, d_m\}$ dominates $S$, giving $\gamma_G(S) \le |S| - m$. Meanwhile, $I := S \setminus (C_A \cup C_B)$ has size $|I| = |S| - m \ge \gamma_G(S)$ and has no edges in $B$ between $I \setminus P$ and $I \cap P$. Define $f := \mathbf{1}_P + \mathbf{1}_I \colon \V(G) \to \N$. For any $v \in \V(G)$, $f(\Nbr_G[v]) = |\Nbr_G[v] \cap P| + |\Nbr_G[v] \cap I|$. Since $P$ is a $2$-packing, $|\Nbr_G[v] \cap P| \le 1$; if it is $0$, then $f(\Nbr_G[v]) \le |\Nbr_G[v] \cap S| \le 2$. If $\Nbr_G[v] \cap P = \{p\}$, then either $p \notin I$ (so $\Nbr_G[v] \cap I \subseteq (\Nbr_G[v] \cap S) \setminus \{p\}$ has size $\le 1$) or $p \in I$ (in which case no $q \in \Nbr_G[v] \cap I$ can differ from $p$, lest either $q \in P$ contradicting $|N_G[v]\cap P|\le 1$, or $q \in I \setminus P$ giving an edge $qp$ of $B$ inside $I$). Thus $f$ is a $2$-packing function, so $\rhoTwo(G) \ge |P| + |I| \ge \rho_G(S) + \gamma_G(S)$.
+
+For~(2), induct on $|S|$: if some $v \in \V(G)$ satisfies $|\Nbr_G[v] \cap S| \ge 3$, peel $S' := S \setminus \Nbr_G[v]$ ($|S'| \le |S| - 3$, $\gamma_G(S) \le \gamma_G(S') + 1$). Otherwise $|\Nbr_G[v] \cap S| \le 2$ everywhere; adding~(1) and Lemma~\ref{lem:bresar} cancels $\rho_G(S)$ and gives $3\gamma_G(S) \le |S| + \rhoTwo(G)$.
+\end{proof}
+
+\begin{remark}[Hybrid $3$-line estimate]\label{rem:miracle}
+The same peeling step also gives the elementary bound $6\gamma_G(S) \le 2|S| + \rhoTwo(G) + 3\rho_G(S)$ without K\"onig's theorem: when $|\Nbr_G[v] \cap S| \le 2$ everywhere, $\mathbf{1}_S$ is already a $2$-packing function so $|S| \le \rhoTwo(G)$, and tripling Lemma~\ref{lem:bresar} yields $6\gamma_G(S) \le 3|S| + 3\rho_G(S) \le 2|S| + \rhoTwo(G) + 3\rho_G(S)$.
+\end{remark}
+
+Next we give a short, completely self-contained maximal-independent-set proof of Hou and Lu's bound~\cite{HouLu2009} and Steiner's Corollary~3.3~\cite{Steiner2026}.
+
+\begin{theorem}[Hou--Lu~\cite{HouLu2009}; Steiner~\cite{Steiner2026}, Corollary~3.3]\label{thm:houlu}
+For all finite simple graphs $G$ and $H$,
+\begin{equation}\label{eq:houlu}
+  \gamma(G \boxp H) \;\ge\; \rho(G)\gamma(H) + \gamK{\gamma(G) - \rho(G)}(H)
+  \;\ge\; \rho(G)\gamma(H) + \frac{\rhoTwo(H)}{2}\bigl(\gamma(G) - \rho(G)\bigr).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Let $D \subseteq \V(G) \times \V(H)$ be a minimum dominating set of $G \boxp H$, and let $P \subseteq \V(G)$ be a maximum $2$-packing of $G$ ($|P| = \rho(G)$). For each $p \in P$, set
+\[
+  A_p := \{h \in \V(H) : (p, h) \in D\}, \qquad
+  B_p := \V(H) \setminus \Nbr_H[A_p],
+\]
+and let $I_p \subseteq B_p$ be a maximal independent set of the induced subgraph $H[B_p]$. Because $A_p$ dominates $\Nbr_H[A_p]$ and $I_p$ dominates $B_p$, the disjoint union $A_p \sqcup I_p$ dominates $H$, so $|A_p| + |I_p| \ge \gamma(H)$.
+
+For every $h \in B_p$, the vertex $(p, h)$ is not dominated by any $(p, h') \in D$ with $h' \in \Nbr_H[h]$; hence $(p, h)$ must be dominated horizontally by some witness $(w_{p,h}, h) \in D$ with $w_{p,h} \in \Nbr_G(p)$. Define
+\[
+  R_p := \bigl(\{p\} \times A_p\bigr) \cup \{(w_{p,h}, h) : h \in I_p\} \;\subseteq\; D \cap \bigl(\Nbr_G[p] \times \V(H)\bigr).
+\]
+Then $|R_p| = |A_p| + |I_p| \ge \gamma(H)$. Since the closed neighborhoods $\Nbr_G[p]$ ($p \in P$) are pairwise disjoint, the sets $R_p$ ($p \in P$) are pairwise disjoint subsets of $D$. Put $D' := D \setminus \bigcup_{p \in P} R_p$, and define $g \colon \V(H) \to \N$ by $g(h) := |D' \cap (\V(G) \times \{h\})|$. Then
+\[
+  \sum_{h \in \V(H)} g(h) = |D'| = |D| - \sum_{p \in P} |R_p| \le |D| - \rho(G)\gamma(H).
+\]
+We claim that $g$ is a $(\gamma(G) - \rho(G))$-dominating function on $H$. Fix $h \in \V(H)$. For each $p \in P$, define a single representative vertex $q_p \in \V(G)$ by setting $q_p := w_{p,h}$ if $h \in I_p$, and $q_p := p$ if $h \notin I_p$. Consider
+\[
+  K_h := \{q_p : p \in P\} \cup \pi_G\bigl(D' \cap (\V(G) \times \Nbr_H[h])\bigr),
+\]
+where $\pi_G$ denotes projection onto $\V(G)$. Take any $g_0 \in \V(G)$; the vertex $(g_0, h)$ is dominated by some $(g', h') \in D$. If $(g', h') \in D'$, then $h' \in \Nbr_H[h]$ and $g' \in \pi_G(D' \cap (\V(G) \times \Nbr_H[h])) \subseteq K_h$ dominates $g_0$. Suppose instead that $(g', h') \in R_p$ for some $p \in P$:
+\begin{itemize}
+  \item If $h' = h$, then either $(g', h) = (p, h)$ with $h \in A_p$ (so $h \notin I_p$ and $q_p = p = g'$), or $(g', h) = (w_{p,h}, h)$ with $h \in I_p$ (so $q_p = w_{p,h} = g'$). In both cases $q_p = g'$ dominates $g_0$.
+  \item If $h' \in \Nbr_H(h)$ and $g' = g_0$, then $h \notin I_p$: indeed, if $h' \in A_p$ then $h \in \Nbr_H[A_p]$ so $h \notin B_p \supseteq I_p$, while if $h' \in I_p$ then $h \notin I_p$ because $I_p$ is an independent set! Therefore $q_p = p$, and since $g_0 = g' \in \Nbr_G[p]$, $q_p$ dominates $g_0$.
+\end{itemize}
+Hence $K_h$ dominates $G$, so
+\[
+  \gamma(G) \le |K_h| \le |P| + |D' \cap (\V(G) \times \Nbr_H[h])| = \rho(G) + \sum_{h' \in \Nbr_H[h]} g(h').
+\]
+Thus $g$ is a $(\gamma(G) - \rho(G))$-dominating function, yielding $\gamK{\gamma(G) - \rho(G)}(H) \le |D'| \le |D| - \rho(G)\gamma(H)$. The second inequality in~\eqref{eq:houlu} follows immediately from Lemma~\ref{lem:basic-duality}(1) with $k = 2$ and $m = \gamma(G) - \rho(G)$.
+\end{proof}
+
+\section{Randomized Two-Packing Decomposition (Proof of Theorem~A)}\label{sec:thmA}
+
+Throughout this section, fix finite simple graphs $G$ and $H$ and a minimum dominating set $D \subseteq \V(G) \times \V(H)$ of $G \boxp H$, so $|D| = \gamma(G \boxp H)$. For every $h \in \V(H)$, define the layer count and open-neighborhood count
+\[
+  d(h) := |D \cap (\V(G) \times \{h\})|, \qquad
+  a_h := d(h), \qquad
+  b_h := \sum_{u \in \Nbr_H(h)} d(u).
+\]
+Clearly $\sum_{h \in \V(H)} d(h) = |D|$.
+
+\subsection{Per-vertex and leftover inequalities}
+
+\begin{lemma}[Per-Vertex Inequalities]\label{lem:per-vertex}
+For every $h \in \V(H)$:
+\begin{align}
+  a_h + b_h &\;\ge\; \gamma(G), \label{eq:pv1} \\
+  2a_h + b_h &\;\ge\; 2\gamma(G) - \rho(G), \label{eq:pv2} \\
+  3a_h + b_h &\;\ge\; 3\gamma(G) - \rhoTwo(G). \label{eq:pv3}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+Let $A_h := \{g \in \V(G) : D \cap (\{g\} \times \Nbr_H(h)) \neq \varnothing\}$. Clearly $|A_h| \le b_h$. If $g \in \V(G) \setminus A_h$, then $(g, h)$ cannot be dominated from $\{g\} \times \Nbr_H(h)$, so it is dominated within $\V(G) \times \{h\}$; hence $\pi_G(D \cap (\V(G) \times \{h\}))$ dominates $\V(G) \setminus A_h$, giving $\gamma_G(\V(G) \setminus A_h) \le a_h$. By subadditivity, $\gamma(G) \le a_h + \gamma_G(A_h)$. Applying $\gamma_G(A_h) \le |A_h|$, Lemma~\ref{lem:bresar}, and Lemma~\ref{lem:steiner}(2) yields~\eqref{eq:pv1}, \eqref{eq:pv2}, and~\eqref{eq:pv3}, respectively.
+\end{proof}
+
+Next, for an \emph{arbitrary} subset $I \subseteq \V(H)$ (not required to be a $2$-packing), partition $\V(H)$ into $I$, the boundary $B(I) := \Nbr_H[I] \setminus I$, and the leftover set $W(I) := \V(H) \setminus \Nbr_H[I]$. Set
+\[
+  b(I) := \sum_{v \in B(I)} d(v), \qquad
+  w(I) := \sum_{v \in W(I)} d(v), \qquad
+  s(I) := \gamma_H(W(I)).
+\]
+Notice that if $Q \subseteq \V(H)$ dominates $W(I)$ with $|Q| = s(I)$, then $I \cup Q$ dominates $\V(H)$, so $|I| + s(I) \ge \gamma(H)$.
+
+\begin{lemma}[Leftover Inequality for Arbitrary $I \subseteq \V(H)$]\label{lem:leftover}
+For every subset $I \subseteq \V(H)$,
+\begin{equation}\label{eq:leftover}
+  4w(I) + b(I) \;\ge\; s(I)\bigl(3\gamma(G) - \rhoTwo(G)\bigr)
+  \;\ge\; \bigl(\gamma(H) - |I|\bigr)\bigl(3\gamma(G) - \rhoTwo(G)\bigr).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Let $Q \subseteq \V(H)$ be a minimum set dominating $W(I)$ ($|Q| = s(I)$), and partition $W(I) = \bigsqcup_{q \in Q} \pi_q$ with $\pi_q \subseteq \Nbr_H[q] \cap W(I)$. For each $q \in Q$, let $D_q := D \cap (\V(G) \times \pi_q)$ (so $\sum_{q \in Q} |D_q| = w(I)$) and define the set of vertically dominated fibers
+\[
+  L_q := \bigl\{g \in \V(G) : \forall u \in \pi_q,\; \exists h' \in \Nbr_H(u) \setminus \pi_q \text{ with } (g, h') \in D\bigr\}.
+\]
+Exactly as in~\cite{Bresar2017,Steiner2026,AliabadiKrop2026}, two counts hold:
+\begin{enumerate}
+  \item For every $q \in Q$ and $g \in \V(G) \setminus L_q$, some $u \in \pi_q$ has $(g, u)$ dominated within $D_q$, so $\pi_G(D_q)$ dominates $\V(G) \setminus L_q$ and hence $\gamma_G(\V(G) \setminus L_q) \le |D_q|$.
+  \item For every $g \in \V(G)$, put $m_g := |\{q \in Q : g \in L_q\}|$ and $X_g := \{h' \in \V(H) \setminus I : (g, h') \in D\}$. Then $Y_g := X_g \cup \{q \in Q : g \notin L_q\}$ dominates $W(I)$: for any $u \in \pi_q \subseteq W(I)$, either $g \notin L_q$ (so $q \in Y_g$ dominates $u$) or $g \in L_q$ (so some $h' \in \Nbr_H(u)$ satisfies $(g, h') \in D$, and since $u \in W(I) = \V(H) \setminus \Nbr_H[I]$ has no neighbor in $I$, we have $h' \notin I$, hence $h' \in X_g \subseteq Y_g$). By minimality of $Q$, $|Q| \le |Y_g| \le |X_g| + (|Q| - m_g)$, so $m_g \le |X_g|$. Summing over $g \in \V(G)$ gives
+  \[
+    \sum_{q \in Q} |L_q| = \sum_{g \in \V(G)} m_g \le \sum_{g \in \V(G)} |X_g| = \sum_{v \in \V(H) \setminus I} d(v) = b(I) + w(I).
+  \]
+\end{enumerate}
+Applying subadditivity and Lemma~\ref{lem:steiner}(2) to each $L_q$ yields $3\gamma(G) \le 3|D_q| + |L_q| + \rhoTwo(G)$. Summing over $q \in Q$ gives
+\[
+  3s(I)\gamma(G) \;\le\; 3w(I) + \bigl(b(I) + w(I)\bigr) + s(I)\rhoTwo(G)
+  \;=\; 4w(I) + b(I) + s(I)\rhoTwo(G),
+\]
+proving the first inequality of~\eqref{eq:leftover}. The second follows since $s(I) \ge \gamma(H) - |I|$ and $3\gamma(G) - \rhoTwo(G) \ge \gamma(G) \ge 0$ by Lemma~\ref{lem:basic-duality}(2).
+\end{proof}
+
+\subsection{Structural decomposition of a maximum $2$-packing function and random rounding}
+
+Let $f \colon \V(H) \to \N$ be a maximum $2$-packing function of $H$, so $f(\Nbr_H[v]) \le 2$ for every $v \in \V(H)$ and $\sum_{v \in \V(H)} f(v) = \rhoTwo(H)$. Since $f(v) \le f(\Nbr_H[v]) \le 2$, we partition the support of $f$ into
+\[
+  P_2 := \{v \in \V(H) : f(v) = 2\}, \qquad
+  P_1 := \{v \in \V(H) : f(v) = 1\}.
+\]
+The constraint $f(\Nbr_H[x]) \le 2$ immediately enforces four structural properties:
+\begin{enumerate}
+  \item $P_2$ is a $2$-packing of $H$, so $r_2 := |P_2| \le \rho(H)$.
+  \item $\Nbr_H[P_2] \cap \Nbr_H[P_1] = \varnothing$: no vertex of $H$ sees both $P_2$ and $P_1$.
+  \item Every $v \in P_1$ has at most one neighbor in $P_1$ (since $f(v) = 1$). Hence the induced subgraph $H[P_1]$ has maximum degree at most~$1$ and decomposes into $r_1 := |P_1^{\mathrm{iso}}|$ isolated vertices $P_1^{\mathrm{iso}}$ and $r_e$ vertex-disjoint matched edges $e_1 = \{u_1, v_1\}, \dots, e_{r_e} = \{u_{r_e}, v_{r_e}\}$ covering $P_1^{\mathrm{pair}} := P_1 \setminus P_1^{\mathrm{iso}}$. In particular,
+  \begin{equation}\label{eq:f-decomp}
+    \rhoTwo(H) \;=\; 2r_2 + r_1 + 2r_e.
+  \end{equation}
+  \item Every $x \in \V(H) \setminus (P_2 \cup P_1)$ satisfies $2|\Nbr_H(x) \cap P_2| + |\Nbr_H(x) \cap P_1^{\mathrm{iso}}| + |\Nbr_H(x) \cap P_1^{\mathrm{pair}}| \le 2$.
+\end{enumerate}
+
+Now let $\Omega := \{0,1\}^{r_e}$ be equipped with the uniform probability measure (equivalently, exact finite averaging over all $2^{r_e}$ outcomes $\omega \in \Omega$). For each $\omega = (\omega_1, \dots, \omega_{r_e}) \in \Omega$, select one endpoint from each matched edge:
+\[
+  R(\omega) := \bigl\{ \text{if } \omega_j = 1 \text{ then } u_j \text{ else } v_j : 1 \le j \le r_e \bigr\},
+  \qquad
+  I(\omega) := P_2 \sqcup P_1^{\mathrm{iso}} \sqcup R(\omega).
+\]
+Then $|R(\omega)| = r_e$ and $|I(\omega)| = r_2 + r_1 + r_e$ deterministically for every $\omega \in \Omega$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}]
+For each $\omega \in \Omega$, define the weighted counting functional
+\begin{equation}\label{eq:Phi}
+  \Phi(\omega)
+  \;:=\;
+  \sum_{h \in P_2} \left(a_h + \frac{3}{4}b_h\right)
+  + \sum_{h \in P_1^{\mathrm{iso}}} \left(a_h + \frac{3}{8}b_h\right)
+  + \sum_{h \in R(\omega)} \left(\frac{5}{4}a_h + \frac{1}{2}b_h\right)
+  + w\bigl(I(\omega)\bigr)
+  + \frac{1}{4}\,b\bigl(I(\omega)\bigr).
+\end{equation}
+
+\medskip
+\noindent\textbf{Step 1 (Exact expected upper bound $\E_\omega[\Phi(\omega)] \le |D|$).}
+Expanding $a_h$, $b_h$, $w(I(\omega))$, and $b(I(\omega))$ as linear combinations of the layer counts $d(x)$ gives $\Phi(\omega) = \sum_{x \in \V(H)} c_x(\omega)\,d(x)$, where
+\begin{align*}
+  c_x(\omega)
+  &= \mathbf{1}_{P_2}(x) + \frac{3}{4}|\Nbr_H(x) \cap P_2|
+   + \mathbf{1}_{P_1^{\mathrm{iso}}}(x) + \frac{3}{8}|\Nbr_H(x) \cap P_1^{\mathrm{iso}}| \\
+  &\quad + \frac{5}{4}\mathbf{1}_{R(\omega)}(x) + \frac{1}{2}|\Nbr_H(x) \cap R(\omega)|
+   + \mathbf{1}_{W(I(\omega))}(x) + \frac{1}{4}\mathbf{1}_{B(I(\omega))}(x).
+\end{align*}
+By properties~(1)--(4) of $f$, every vertex $x \in \V(H)$ falls into exactly one of $11$ local neighborhood types, where $(k_1, k_e) := (|\Nbr_H(x) \cap P_1^{\mathrm{iso}}|, |\Nbr_H(x) \cap P_1^{\mathrm{pair}}|)$ for vertices outside $\Nbr_H[P_2] \cup P_1$. Table~\ref{tab:11types} computes $c_x(\omega)$ and $\E_\omega[c_x(\omega)]$ for every type. Notice that for eight of the eleven types, $c_x(\omega) \le 1$ holds \emph{pointwise}; Types~4 and~5e average over a single edge bit (a $1$-bit flip involution); and Type~5g averages over two independent edge bits (a $2$-bit flip involution yielding $\frac{1}{4}(\frac{5}{4} + \frac{3}{4} + \frac{3}{4} + 1) = \frac{15}{16} \le 1$).
+
+\begin{table}[ht]
+\centering
+\caption{Exact local coefficient analysis for all $11$ vertex types in $\Phi(\omega) = \sum_x c_x(\omega) d(x)$.}
+\label{tab:11types}
+\renewcommand{\arraystretch}{1.22}
+\small
+\begin{tabular}{@{}llllc@{}}
+\toprule
+Type & Characterization of $x \in \V(H)$ & Values of $8c_x(\omega)$ across flips & Exact $\E_\omega[c_x(\omega)]$ & $\le 1$? \\
+\midrule
+1  & $x \in P_2$ & $8$ (const.) & $1$ & yes \\
+2  & $x \in \Nbr_H[P_2] \setminus P_2$ & $6 + 2 = 8$ (const.) & $\frac{3}{4} + \frac{1}{4} = 1$ & yes \\
+3  & $x \in P_1^{\mathrm{iso}}$ & $8$ (const.) & $1$ & yes \\
+4  & $x \in P_1^{\mathrm{pair}}$ (edge $e$) & $10$ or $4+2=6$ ($1$-bit flip) & $\frac{1}{2}\cdot\frac{5}{4} + \frac{1}{2}\cdot\frac{3}{4} = 1$ & yes \\
+5a & Outside $\Nbr_H[P_2] \cup P_1$, $(k_1, k_e) = (0,0)$ & $8$ (const.) & $1$ & yes \\
+5b & Outside $\Nbr_H[P_2] \cup P_1$, $(k_1, k_e) = (1,0)$ & $3 + 2 = 5$ (const.) & $\frac{3}{8} + \frac{1}{4} = \frac{5}{8}$ & yes \\
+5c & Outside $\Nbr_H[P_2] \cup P_1$, $(k_1, k_e) = (2,0)$ & $6 + 2 = 8$ (const.) & $\frac{3}{4} + \frac{1}{4} = 1$ & yes \\
+5d & Outside $\Nbr_H[P_2] \cup P_1$, $(k_1, k_e) = (0,1)$ & $6$ or $8$ (pointwise $\le 8$) & $\frac{1}{2}\cdot\frac{3}{4} + \frac{1}{2}\cdot 1 = \frac{7}{8}$ & yes \\
+5e & Outside $\Nbr_H[P_2] \cup P_1$, $(k_1, k_e) = (1,1)$ & $3+4+2=9$ or $3+2=5$ ($1$-bit flip) & $\frac{3}{8} + \frac{1}{4} + \frac{1}{4} = \frac{7}{8}$ & yes \\
+5f & Outside $\Nbr_H[P_2] \cup P_1$, $(0,2)$ same edge & $4 + 2 = 6$ (const.) & $\frac{1}{2} + \frac{1}{4} = \frac{3}{4}$ & yes \\
+5g & Outside $\Nbr_H[P_2] \cup P_1$, $(0,2)$ diff.\ edges & $10, 6, 6, 8$ ($2$-bit flip, sum $30$) & $\frac{1}{4}\cdot\frac{5}{4} + \frac{1}{2}\cdot\frac{3}{4} + \frac{1}{4}\cdot 1 = \frac{15}{16}$ & yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Since $\E_\omega[c_x(\omega)] \le 1$ for every $x \in \V(H)$ and $d(x) \ge 0$, linearity of expectation gives
+\begin{equation}\label{eq:upper-avg}
+  \E_\omega[\Phi(\omega)] \;=\; \sum_{x \in \V(H)} \E_\omega[c_x(\omega)]\,d(x)
+  \;\le\; \sum_{x \in \V(H)} d(x) \;=\; |D| \;=\; \gamma(G \boxp H).
+\end{equation}
+
+\medskip
+\noindent\textbf{Step 2 (Deterministic lower bound on $\Phi(\omega)$ and exact cancellation).}
+Fix any outcome $\omega \in \Omega$. By Lemma~\ref{lem:per-vertex}, for every $h \in \V(H)$ we have the three nonnegative combinations:
+\begin{align*}
+  a_h + \frac{3}{4}b_h
+    &= \frac{1}{2}(a_h + b_h) + \frac{1}{4}(2a_h + b_h)
+     \;\ge\; \gamma(G) - \frac{\rho(G)}{4}, \\
+  a_h + \frac{3}{8}b_h
+    &= \frac{1}{8}(2a_h + b_h) + \frac{1}{4}(3a_h + b_h)
+     \;\ge\; \gamma(G) - \frac{\rho(G)}{8} - \frac{\rhoTwo(G)}{4}, \\
+  \frac{5}{4}a_h + \frac{1}{2}b_h
+    &= \frac{1}{4}(2a_h + b_h) + \frac{1}{4}(3a_h + b_h)
+     \;\ge\; \frac{5}{4}\gamma(G) - \frac{\rho(G)}{4} - \frac{\rhoTwo(G)}{4}.
+\end{align*}
+And by Lemma~\ref{lem:leftover} applied to $I(\omega)$ (which has size $|I(\omega)| = r_2 + r_1 + r_e$),
+\[
+  w(I(\omega)) + \frac{1}{4}b(I(\omega))
+  \;\ge\; \bigl(\gamma(H) - r_2 - r_1 - r_e\bigr)\,\frac{3\gamma(G) - \rhoTwo(G)}{4}.
+\]
+Summing these four bounds into~\eqref{eq:Phi}, the resulting deterministic lower bound is independent of $\omega$:
+\begin{align*}
+  \Phi(\omega)
+  &\;\ge\; \frac{3\gamma(G) - \rhoTwo(G)}{4}\,\gamma(H)
+   + r_2\left(\frac{\gamma(G) - \rho(G) + \rhoTwo(G)}{4}\right) \\
+  &\qquad + r_1\left(\frac{2\gamma(G) - \rho(G)}{8}\right)
+   + r_e\left(\frac{4\gamma(G) - 2\rho(G)}{8}\right).
+\end{align*}
+Observe the remarkable double cancellation: the $-\frac{\rhoTwo(G)}{4}$ terms cancel identically in both the $r_1$ and $r_e$ coefficients, AND the coefficient of $r_e$ is \emph{exactly twice} that of $r_1$! Substituting $r_1 + 2r_e = \rhoTwo(H) - 2r_2$ from~\eqref{eq:f-decomp} produces a third cancellation (of $\rho(G)$ in the $r_2$ term):
+\begin{align*}
+  \Phi(\omega)
+  &\;\ge\; \frac{3\gamma(G) - \rhoTwo(G)}{4}\,\gamma(H)
+   + \frac{2\gamma(G) - \rho(G)}{8}\,\rhoTwo(H)
+   - \frac{\gamma(G) - \rhoTwo(G)}{4}\,r_2.
+\end{align*}
+Finally, because $0 \le r_2 \le \rho(H)$, we have
+\[
+  -\frac{\gamma(G) - \rhoTwo(G)}{4}\,r_2
+  \;\ge\; -\frac{\max\bigl(0,\, \gamma(G) - \rhoTwo(G)\bigr)}{4}\,\rho(H).
+\]
+Averaging over $\omega \in \Omega$ and combining with~\eqref{eq:upper-avg} yields~\eqref{eq:thmA}.
+\end{proof}
+
+\section{Four-Dimensional Optimization and Proof of the Main Theorem}\label{sec:opt}
+
+Set
+\[
+  t \;:=\; \frac{9 - \sqrt{21}}{10} \;\approx\; 0.4417424305,
+  \qquad
+  c \;:=\; \frac{39 - \sqrt{21}}{50} \;\approx\; 0.6883484861.
+\]
+Direct expansion using $(\sqrt{21})^2 = 21$ verifies the identities
+\begin{equation}\label{eq:tc-id}
+  5t^2 - 9t + 3 = 0, \qquad
+  2t - t^2 = c, \qquad
+  \frac{3}{4} - \frac{t}{4} + \frac{t^2}{4} = c, \qquad
+  0 < t < \frac{1}{2}.
+\end{equation}
+On the four-dimensional domain $\mathcal{D} := \{(x_1, x_2, y_1, y_2) \in \R^4 : 0 \le x_1 \le x_2 \le 1,\; 0 \le y_1 \le y_2 \le 1\}$, define
+\begin{align*}
+  H_1(x_1, y_2) &:= x_1 + y_2(1 - x_1), &
+  H_2(y_1, x_2) &:= y_1 + x_2(1 - y_1), \\
+  F_1(x_1, x_2, y_1, y_2) &:= \frac{3}{4} - \frac{x_2}{2} + y_2\!\left(\frac{1}{2} - \frac{x_1}{4}\right) - y_1\max\!\left(0,\, \frac{1}{4} - \frac{x_2}{2}\right), \\
+  F_2(x_1, x_2, y_1, y_2) &:= F_1(y_1, y_2, x_1, x_2).
+\end{align*}
+
+\begin{proposition}[8-Case Elementary 4D Optimization]\label{prop:4d}
+For every $(x_1, x_2, y_1, y_2) \in \mathcal{D}$,
+\[
+  \max\bigl\{H_1(x_1, y_2),\, H_2(y_1, x_2),\, F_1(x_1, x_2, y_1, y_2),\, F_2(x_1, x_2, y_1, y_2)\bigr\} \;\ge\; c,
+\]
+with equality across all four functions simultaneously at $(x_1, x_2, y_1, y_2) = (t, t, t, t)$.
+\end{proposition}
+
+\begin{proof}
+We partition $\mathcal{D}$ into eight elementary cases.
+
+\medskip
+\noindent\textbf{Case 1 ($x_1 \ge t$ and $y_2 \ge t$).}
+Since $0 \le 1 - x_1 \le 1 - t$ and $0 \le 1 - y_2 \le 1 - t$,
+\[
+  H_1 = 1 - (1 - x_1)(1 - y_2) \;\ge\; 1 - (1 - t)^2 = 2t - t^2 = c.
+\]
+
+\noindent\textbf{Case 2 ($y_1 \ge t$ and $x_2 \ge t$).}
+By symmetry, $H_2 = 1 - (1 - y_1)(1 - x_2) \ge 2t - t^2 = c$.
+
+\noindent\textbf{Case 3 ($x_1 \ge t$ and $y_2 < t$).}
+Since $y_2 < t < \frac{1}{2}$, we have $\max(0, \frac{1}{4} - \frac{y_2}{2}) = \frac{1}{4} - \frac{y_2}{2} > 0$. Using $x_2 \ge x_1$, $y_1 \le y_2$, $x_1 \ge t$, and $y_2 < t$ in sequence:
+\begin{align*}
+  F_2
+  &= \frac{3}{4} - \frac{y_2}{2} + x_2\!\left(\frac{1}{2} - \frac{y_1}{4}\right) - x_1\!\left(\frac{1}{4} - \frac{y_2}{2}\right) \\
+  &\ge \frac{3}{4} - \frac{y_2}{2} + x_1\!\left(\frac{1}{4} + \frac{y_2}{2} - \frac{y_1}{4}\right)
+   \ge \frac{3}{4} - \frac{y_2}{2} + t\!\left(\frac{1}{4} + \frac{y_2}{4}\right)
+   = \frac{3}{4} + \frac{t}{4} - y_2\!\left(\frac{1}{2} - \frac{t}{4}\right) \\
+  &\ge \frac{3}{4} + \frac{t}{4} - t\!\left(\frac{1}{2} - \frac{t}{4}\right)
+   = \frac{3}{4} - \frac{t}{4} + \frac{t^2}{4} = c.
+\end{align*}
+
+\noindent\textbf{Case 4 ($y_1 \ge t$ and $x_2 < t$).}
+By symmetry with Case~3, $F_1 \ge c$.
+
+\medskip
+If none of Cases~1--4 occur, then necessarily $x_1 < t$ and $y_1 < t$. By symmetry between $(x_1, x_2)$ and $(y_1, y_2)$, assume without loss of generality that $x_2 \le y_2$.
+
+\medskip
+\noindent\textbf{Cases 5 \& 6 ($x_2 \le t$, whether $y_2 \le t$ or $y_2 > t$).}
+Since $x_2 \le t < \frac{1}{2}$, we have $\frac{1}{4} - \frac{x_2}{2} > 0$. Using $y_1 \le y_2$, $x_1 \le x_2$, and $y_2 \ge x_2$:
+\begin{align*}
+  F_1
+  &= \frac{3}{4} - \frac{x_2}{2} + y_2\!\left(\frac{1}{2} - \frac{x_1}{4}\right) - y_1\!\left(\frac{1}{4} - \frac{x_2}{2}\right) \\
+  &\ge \frac{3}{4} - \frac{x_2}{2} + y_2\!\left(\frac{1}{4} + \frac{x_2}{2} - \frac{x_1}{4}\right)
+   \ge \frac{3}{4} - \frac{x_2}{2} + x_2\!\left(\frac{1}{4} + \frac{x_2}{4}\right)
+   = \frac{3}{4} - \frac{x_2}{4} + \frac{x_2^2}{4}.
+\end{align*}
+Now factor the difference from $c = \frac{3}{4} - \frac{t}{4} + \frac{t^2}{4}$:
+\[
+  \left(\frac{3}{4} - \frac{x_2}{4} + \frac{x_2^2}{4}\right) - c
+  \;=\; \frac{(t - x_2)(1 - t - x_2)}{4} \;\ge\; 0,
+\]
+because $x_2 \le t < \frac{1}{2}$ implies both $t - x_2 \ge 0$ and $1 - t - x_2 \ge 1 - 2t > 0$. Thus $F_1 \ge c$.
+
+\medskip
+\noindent\textbf{Case 7 ($t < x_2 \le \frac{1}{2}$).}
+Since $\frac{1}{4} - \frac{x_2}{2} \ge 0$, $x_1 < t$, $y_1 < t$, and $y_2 \ge x_2 > t$:
+\[
+  F_1
+  \;\ge\; \frac{3}{4} - \frac{x_2}{2} + x_2\!\left(\frac{1}{2} - \frac{t}{4}\right) - t\!\left(\frac{1}{4} - \frac{x_2}{2}\right)
+  \;=\; \frac{3}{4} - \frac{t}{4} + \frac{t x_2}{4}
+  \;>\; \frac{3}{4} - \frac{t}{4} + \frac{t^2}{4} = c.
+\]
+
+\medskip
+\noindent\textbf{Case 8 ($\frac{1}{2} < x_2 \le y_2$).}
+If $H_1 \ge c$ or $H_2 \ge c$, we are done. Suppose instead that $H_1 < c$ and $H_2 < c$. Since $H_1(x_1, 1) = 1 > c$, we must have $y_2 < 1$. From the polynomial identity
+\[
+  (1 - y_2)(t^2 - x_1 y_2) \;=\; (y_2 - t)^2 + y_2\bigl(c - H_1(x_1, y_2)\bigr) \;\ge\; 0
+\]
+(verified directly using $c = 2t - t^2$ and $H_1 = x_1 + y_2 - x_1 y_2$), dividing by $1 - y_2 > 0$ yields $x_1 y_2 \le t^2$. Symmetrically, $H_2 < c$ gives $x_2 < 1$ and $y_1 x_2 \le t^2$. Meanwhile, since $x_2 > \frac{1}{2}$ and $y_2 > \frac{1}{2}$, both $\max$-terms vanish in $F_1$ and $F_2$, so the linear terms $\pm \frac{x_2}{2}$ and $\pm \frac{y_2}{2}$ cancel identically in their average:
+\[
+  \max(F_1, F_2) \;\ge\; \frac{F_1 + F_2}{2}
+  \;=\; \frac{3}{4} - \frac{x_1 y_2 + y_1 x_2}{8}
+  \;\ge\; \frac{3}{4} - \frac{t^2}{4}
+  \;=\; c + \frac{t(1 - 2t)}{4} \;>\; c.
+\]
+Finally, at $(t, t, t, t)$ we have $H_1 = H_2 = 2t - t^2 = c$ and $F_1 = F_2 = \frac{3}{4} - \frac{t}{4} + \frac{t^2}{4} = c$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+If $\gamma(G) = 0$ or $\gamma(H) = 0$, the inequality holds trivially as $0 \le \gamma(G \boxp H)$. Otherwise $\gamma(G), \gamma(H) \ge 1$. Define
+\[
+  x_1 := \frac{\rho(G)}{\gamma(G)}, \quad
+  x_2 := \frac{\rhoTwo(G)}{2\gamma(G)}, \quad
+  y_1 := \frac{\rho(H)}{\gamma(H)}, \quad
+  y_2 := \frac{\rhoTwo(H)}{2\gamma(H)}.
+\]
+By Lemma~\ref{lem:basic-duality}(2), $(x_1, x_2, y_1, y_2) \in \mathcal{D}$. Dividing~\eqref{eq:houlu} and~\eqref{eq:thmA}---and their symmetric counterparts obtained via $G \boxp H \cong H \boxp G$---by $\gamma(G)\gamma(H)$ shows that
+\[
+  \frac{\gamma(G \boxp H)}{\gamma(G)\gamma(H)}
+  \;\ge\; \max\bigl\{H_1(x_1, y_2),\, H_2(y_1, x_2),\, F_1(x_1, x_2, y_1, y_2),\, F_2(x_1, x_2, y_1, y_2)\bigr\}.
+\]
+Applying Proposition~\ref{prop:4d} completes the proof.
+\end{proof}
+
+\section{The 10-Vertex $k = 3$ Packing-Hierarchy Obstruction (Proof of Theorem~B)}\label{sec:obstruction}
+
+Since Proposition~\ref{prop:4d} is tight at $(t, t, t, t)$, any further improvement using the same randomized $2$-packing decomposition must strengthen one of its underlying ingredients. In Steiner's method, going from $k = 1$ (Bre\v{s}ar's $2\gamma_G(S) \le |S| + \rho(G)$) to $k = 2$ (Steiner's $3\gamma_G(S) \le |S| + \rhoTwo(G)$) raised the constant from $\frac{1}{2}$ to $\frac{5+\sqrt{73}}{24}$, and combining both via randomized $2$-packing decomposition pushed it to $\frac{39 - \sqrt{21}}{50}$. One might naturally hope for a $k = 3$ analogue of the form
+\begin{equation}\label{eq:cand-k3}
+  4\gamma_G(S) \;\le\; |S| + \rhoThree(G) + \rhoTwo(G) - 2\rho(G)
+  \qquad\text{or}\qquad
+  4\gamma_G(S) \;\le\; |S| + 3\gamma_f(G),
+\end{equation}
+where $\gamma_f(G) := \min\{\sum_v w(v) : w \ge 0,\; \forall v,\, w(\Nbr_G[v]) \ge 1\}$ is the fractional domination number. We now prove Theorem~\ref{thm:B} by constructing an explicit $10$-vertex counterexample $G_{10}$ that refutes both inequalities in~\eqref{eq:cand-k3} and blocks the entire linear $k = 3$ packing hierarchy at $t = \frac{9 - \sqrt{21}}{10}$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:B}]
+Define $G_{10}$ on vertex set $\V(G_{10}) = C \sqcup S$, where $C = \{0, 1, 2, 3, 4\}$ induces a $5$-clique $K_5$, $S = \{s_0, s_1, s_2, s_3, s_4\} = \{5, 6, 7, 8, 9\}$ is an independent set of size $|S| = 5$, and the cross-edges between $S$ and $C$ are given in Table~\ref{tab:G10}.
+
+\begin{table}[ht]
+\centering
+\caption{Structure and exact primal--dual certificates for the $10$-vertex obstruction graph $G_{10}$.}
+\label{tab:G10}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{tabular}{@{}cccccccccc@{}}
+\toprule
+Vertex $v$ & $0$ & $1$ & $2$ & $3$ & $4$ & $s_0=5$ & $s_1=6$ & $s_2=7$ & $s_3=8$ & $s_4=9$ \\
+\midrule
+$\Nbr_{G_{10}}(v) \cap (C \text{ or } S)$ & $\{6,7\}$ & $\{8,9\}$ & $\{5,7,8\}$ & $\{5,9\}$ & $\{5,6,8\}$ & $\{2,3,4\}$ & $\{0,4\}$ & $\{0,2\}$ & $\{1,2,4\}$ & $\{1,3\}$ \\
+$|\Nbr_{G_{10}}[v] \cap S|$ & $2$ & $2$ & $3$ & $2$ & $3$ & $1$ & $1$ & $1$ & $1$ & $1$ \\
+$4$-dom.\ $g(v)$ & $3$ & $2$ & $1$ & $2$ & $1$ & $0$ & $0$ & $0$ & $0$ & $0$ \\
+$g(\Nbr_{G_{10}}[v])$ & $9$ & $9$ & $9$ & $9$ & $9$ & $4$ & $4$ & $4$ & $4$ & $4$ \\
+$4$-pack.\ $p_4(v)$ & $0$ & $0$ & $0$ & $0$ & $0$ & $1$ & $2$ & $2$ & $1$ & $3$ \\
+$p_4(\Nbr_{G_{10}}[v])$ & $4$ & $4$ & $4$ & $4$ & $4$ & $1$ & $2$ & $2$ & $1$ & $3$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We verify each parameter directly:
+\begin{enumerate}
+  \item \emph{Neighborhood degree in $S$:} Table~\ref{tab:G10} shows $|\Nbr_{G_{10}}[v] \cap S| \le 3$ for every $v \in \V(G_{10})$.
+  \item \emph{Domination numbers $\gamma_{G_{10}}(S) = \gamma(G_{10}) = 3$:} The set $\{0, 1, 2\} \subseteq C$ dominates all of $C$ (a clique) and all of $S$ ($\{6,7\} \cup \{8,9\} \cup \{5,7,8\} = S$), so $\gamma_{G_{10}}(S) \le \gamma(G_{10}) \le 3$. Conversely, suppose two vertices $\{u, v\}$ dominated $S$. Because each vertex of $S$ has closed neighborhood intersecting $S$ in only itself, any $2$-element dominating set of $S$ would need to cover the $5$-element set $S$ by two subsets of size at most~$3$, forcing at least one element to have $|\Nbr[u] \cap S| = 3$, i.e., $u \in \{2, 4\}$. If $u = 2$, the uncovered vertices of $S$ are $\{6, 9\}$, which have disjoint neighborhoods $\Nbr[6] = \{0,4,6\}$ and $\Nbr[9] = \{1,3,9\}$, so no single vertex covers both. If $u = 4$, the uncovered vertices are $\{7, 9\}$, whose neighborhoods $\Nbr[7] = \{0,2,7\}$ and $\Nbr[9] = \{1,3,9\}$ are again disjoint. Hence $\gamma_{G_{10}}(S) = \gamma(G_{10}) = 3$.
+  \item \emph{Exact packing numbers and fractional domination number:} Consider the $4$-dominating function $g = (3,2,1,2,1,0,0,0,0,0)$ of sum $9$ and the $4$-packing function $p_4 = (0,0,0,0,0,1,2,2,1,3)$ of sum $9$ listed in Table~\ref{tab:G10}. Every vertex satisfies $g(\Nbr_{G_{10}}[v]) \ge 4$ and $p_4(\Nbr_{G_{10}}[v]) \le 4$. By Lemma~\ref{lem:basic-duality}(1), for every $k \in \N$,
+  \[
+    4\,\rhoK{k}(G_{10}) \;\le\; k\,\gamK{4}(G_{10}) \;\le\; 9k.
+  \]
+  Hence $\rho(G_{10}) \le \lfloor 9/4 \rfloor = 2$, $\rhoTwo(G_{10}) \le \lfloor 18/4 \rfloor = 4$, and $\rhoThree(G_{10}) \le \lfloor 27/4 \rfloor = 6$. Conversely, $\{6, 9\}$ is a $2$-packing of size~$2$ ($\Nbr[6] \cap \Nbr[9] = \varnothing$), so $\rho(G_{10}) \ge 2$, and Lemma~\ref{lem:basic-duality}(2) forces $\rho(G_{10}) = 2$, $\rhoTwo(G_{10}) = 4$, and $\rhoThree(G_{10}) = 6$. Moreover, $w := g/4$ is a fractional dominating function of weight $\frac{9}{4}$, while for any fractional dominating function $w'$ on $G_{10}$, double counting against $q := p_4/4$ gives $\sum_v w'(v) \ge \sum_v w'(v) q(\Nbr[v]) = \sum_u q(u) w'(\Nbr[u]) \ge \sum_u q(u) = \frac{9}{4}$. Thus $\gamma_f(G_{10}) = \frac{9}{4}$.
+  \item \emph{Refutations and slope obstruction:} On $(G_{10}, S)$, we obtain
+  \[
+    4\gamma_{G_{10}}(S) = 12 \;>\; 11 = 5 + 6 + 4 - 2\cdot 2 = |S| + \rhoThree(G_{10}) + \rhoTwo(G_{10}) - 2\rho(G_{10})
+  \]
+  and $4\gamma_{G_{10}}(S) = 12 > \frac{47}{4} = |S| + 3\gamma_f(G_{10})$. Finally, if $4\gamma_G(S) \le |S| + \alpha_3\rhoThree(G) + \alpha_2\rhoTwo(G) + \alpha_1\rho(G)$ holds for $(G_{10}, S)$, then $12 \le 5 + 6\alpha_3 + 4\alpha_2 + 2\alpha_1$, so $c_0 := 3\alpha_3 + 2\alpha_2 + \alpha_1 \ge \frac{7}{2}$. In the extremal regime $\rhoThree = 3\rho$, $\rhoTwo = 2\rho$, $\rho/\gamma = t$, substituting $\gamma_G(L_q) \le \frac{|L_q|}{4} + \frac{c_0}{4}\rho(G)$ into the leftover inequality yields $\frac{5}{4}w + \frac{1}{4}b \ge s\bigl(\gamma(G) - \frac{c_0}{4}\rho(G)\bigr)$, whose normalized leftover slope $\frac{4}{5}\bigl(1 - \frac{c_0}{4}t\bigr)$ satisfies
+  \[
+    \frac{4}{5}\left(1 - \frac{c_0}{4}t\right) \;\le\; \frac{4}{5} - \frac{7}{10}t \;<\; \frac{3}{4} - \frac{1}{2}t \;=\; \frac{3}{4}\left(1 - \frac{2}{3}t\right)
+  \]
+  because $t = \frac{9 - \sqrt{21}}{10} > \frac{1}{4}$.
+\end{enumerate}
+\end{proof}
+
+\section{Machine-Checked Formalization in Lean~4}\label{sec:lean}
+
+Every definition, auxiliary lemma, theorem, optimization case, and finite obstruction in this paper has been formalized from first principles in Lean~4 (\texttt{v4.36.0} with Mathlib \texttt{v4.36.0}) in the modular library \texttt{VizingBound} (public repository \url{https://github.com/abdulrahimiqbal/vizing-bound}). Notably, the randomized averaging argument in Section~\ref{sec:thmA} is formalized purely over finite types $\Omega = \{e \in E_{\mathrm{set}}\} \to \texttt{Bool}$ in $\N$ using $1$-bit and $2$-bit involution bijections, avoiding measure theory entirely, and all finite verifications for $G_{10}$ use kernel-checked \texttt{decide} together with the explicit primal--dual certificates $g$ and $p_4$ (zero \texttt{native\_decide}).
+
+\begin{table}[ht]
+\centering
+\caption{Correspondence between manuscript results and verified Lean~4 declarations in \texttt{VizingBound}.}
+\label{tab:lean}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Manuscript Result & Lean~4 Module & Lean~4 Declaration \\
+\midrule
+Lemma~\ref{lem:basic-duality} (LP duality \& hierarchy) & \texttt{VizingBound/Basic.lean} & \texttt{kPackingNum\_le\_mul\_domNum}, \texttt{two\_mul\_packingNum\_le\_twoPackingNum} \\
+Lemma~\ref{lem:bresar} (Bre\v{s}ar's lemma) & \texttt{VizingBound/SubsetDom.lean} & \texttt{bresar\_subsetDom\_lemma} \\
+K\"onig's theorem (from Hall) & \texttt{VizingBound/SubsetDom.lean} & \texttt{konig\_bipartite\_matching} \\
+Lemma~\ref{lem:steiner} (Steiner Lemmas~2.1, 2.3) & \texttt{VizingBound/SubsetDom.lean} & \texttt{steiner\_lemma\_2\_1}, \texttt{steiner\_lemma\_2\_3} \\
+Remark~\ref{rem:miracle} ($3$-line hybrid lemma) & \texttt{VizingBound/SubsetDom.lean} & \texttt{subsetDom\_miracle\_lemma} \\
+Theorem~\ref{thm:houlu} (Hou--Lu \& Steiner Cor.~3.3) & \texttt{VizingBound/HouLu.lean} & \texttt{hou\_lu\_bound}, \texttt{steiner\_cor\_3\_3} \\
+Lemmas~\ref{lem:per-vertex}--\ref{lem:leftover} & \texttt{VizingBound/RandomizedPacking.lean} & \texttt{per\_vertex\_ineq\_1..3}, \texttt{leftover\_ineq\_4} \\
+Theorem~\ref{thm:A} (Randomized 2-packing bound) & \texttt{VizingBound/RandomizedPacking.lean} & \texttt{theorem\_A\_asymmetric\_bound} \\
+Proposition~\ref{prop:4d} ($8$-case 4D optimization) & \texttt{VizingBound/Optimization.lean} & \texttt{four\_dim\_optimization} \\
+Theorem~\ref{thm:main} (Main world-record bound) & \texttt{VizingBound/Optimization.lean} & \texttt{vizing\_world\_record}, \texttt{vizing\_world\_record\_beats\_two\_thirds} \\
+Theorem~\ref{thm:B} ($10$-vertex $k=3$ obstruction) & \texttt{VizingBound/Obstruction10.lean} & \texttt{G10\_fracDom\_exact}, \texttt{G10\_refutes\_k3\_packing\_ineq}, \texttt{G10\_k3\_hierarchy\_slope\_obstruction} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Automated CI executes \texttt{lake build VizingBound}, runs \texttt{CheckAxioms.lean} across all $31$ headline declarations confirming dependence solely on the standard axioms \texttt{[propext, Classical.choice, Quot.sound]} (zero \texttt{sorryAx}, zero \texttt{Lean.ofReduceBool}, zero external axioms), and runs an independent zero-dependency Python verification script (\texttt{scripts/verify\_all.py}).
+
+\begin{thebibliography}{99}
+
+\bibitem{AliabadiKrop2026}
+M.~Aliabadi and E.~Krop,
+\emph{A $2/3$ bound for Vizing's conjecture},
+arXiv:2607.01109v3 (2026).
+
+\bibitem{Bresar2017}
+B.~Bre\v{s}ar,
+\emph{Improving the Clark--Suen bound on the domination number of the Cartesian product of graphs},
+Discrete Math. \textbf{340} (2017), 2398--2401.
+
+\bibitem{BresarEtAl2012}
+B.~Bre\v{s}ar, P.~Dorbec, W.~Goddard, B.~L.~Hartnell, M.~A.~Henning, S.~Klav\v{z}ar, and D.~F.~Rall,
+\emph{Vizing's conjecture: a survey and recent results},
+J. Graph Theory \textbf{69} (2012), 46--76.
+
+\bibitem{ClarkSuen2000}
+W.~E.~Clark and S.~Suen,
+\emph{An inequality related to Vizing's conjecture},
+Electron. J. Combin. \textbf{7} (2000), Note~4.
+
+\bibitem{GoddardHenning2020}
+W.~Goddard and M.~A.~Henning,
+\emph{Fractional dominating parameters}, in:
+Topics in Domination in Graphs, Dev. Math., vol.~64, Springer, Cham, 2020, pp.~349--363.
+
+\bibitem{Haynes2023}
+T.~W.~Haynes, S.~T.~Hedetniemi, and M.~A.~Henning,
+\emph{Domination in Graphs: Core Concepts},
+Springer Monographs in Mathematics, Springer, Cham, 2023.
+
+\bibitem{HouLu2009}
+X.~Hou and Y.~Lu,
+\emph{On the $\{k\}$-domination number of Cartesian products of graphs},
+Discrete Math. \textbf{309} (2009), 3413--3419.
+
+\bibitem{Steiner2026}
+R.~Steiner,
+\emph{A constant-factor step towards Vizing's conjecture},
+arXiv:2606.14414 (2026).
+
+\bibitem{SuenTarr2012}
+S.~Suen and J.~Tarr,
+\emph{An improved inequality related to Vizing's conjecture},
+Electron. J. Combin. \textbf{19} (2012), Paper~8.
+
+\bibitem{Vizing1963}
+V.~G.~Vizing,
+\emph{The Cartesian product of graphs},
+Vy\v{c}isl. Sistemy \textbf{9} (1963), 30--43.
+
+\bibitem{Vizing1968}
+V.~G.~Vizing,
+\emph{Some unsolved problems in graph theory},
+Uspehi Mat. Nauk \textbf{23} (1968), 117--134.
+
+\bibitem{Zerbib2019}
+S.~Zerbib,
+\emph{An improved bound in Vizing's conjecture},
+Graphs Combin. \textbf{35} (2019), 1401--1404.
+
+\end{thebibliography}
+
+\end{document}
