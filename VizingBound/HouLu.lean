@@ -41,8 +41,8 @@ lemma exists_maximal_indep_subset (B : Finset W) :
       intro u hu v hv hadj
       rcases Finset.mem_insert.mp hu with rfl | huI <;>
       rcases Finset.mem_insert.mp hv with rfl | hvI
-      · exact H.loopless.irrefl u hadj
-      · exact (hno v hvI).2 (H.adj_comm.mp hadj)
+      · exact H.loopless.irrefl _ hadj
+      · exact (hno v hvI).2 ((H.adj_comm _ _).mp hadj)
       · exact (hno u huI).2 hadj
       · exact hI_ind u huI v hvI hadj
     have hI'_mem : I' ∈ cand := Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hI'_sub, hI'_ind⟩
@@ -98,11 +98,11 @@ theorem hou_lu_bound :
       exact (Finset.mem_filter.mp hB).2 h hA (mem_closedNbr_self H h)
     · rcases hadj with ⟨hg, hh⟩ | ⟨hh, hg⟩
       · dsimp only at hg hh
-        rw [← hh] at hmem
-        exact ⟨g', (mem_openNbr G).mpr (G.adj_comm.mp hg), hmem⟩
+        rw [hh] at hmem
+        exact ⟨g', (mem_openNbr G).mpr ((G.adj_comm _ _).mp hg), hmem⟩
       · exfalso
         dsimp only at hh hg
-        rw [← hg] at hmem
+        rw [hg] at hmem
         have hA : h' ∈ Ap p := Finset.mem_filter.mpr ⟨Finset.mem_univ h', hmem⟩
         have hmem_nbr : h ∈ closedNbr H h' := (mem_closedNbr H).mpr (Or.inr hh)
         exact (Finset.mem_filter.mp hB).2 h' hA hmem_nbr
@@ -194,13 +194,13 @@ theorem hou_lu_bound :
             rw [hh0] at hA
             have hnotI : h ∉ Ip p := Finset.disjoint_left.mp (hAI_disj p) hA
             left
-            simp [qp, hnotI, hpg]
+            simp only [qp, if_neg hnotI, hpg]
           · rcases Finset.mem_image.mp h2 with ⟨h₀, hI, heq₀⟩
             rcases Prod.mk.inj heq₀ with ⟨hwg, hh0⟩
             rw [hh0] at hI
             rw [hh0] at hwg
             left
-            simp [qp, hI, hwg]
+            simp only [qp, if_pos hI, hwg]
         · have hmem' : (g, h) ∈ D'h :=
             Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨hmem, hR⟩, mem_closedNbr_self H h⟩
           exact ⟨g, Finset.mem_union_right _ (Finset.mem_image.mpr ⟨(g, h), hmem', rfl⟩), Or.inl rfl⟩
@@ -217,13 +217,15 @@ theorem hou_lu_bound :
               rw [hh0] at hA
               have hnotI : h ∉ Ip p := Finset.disjoint_left.mp (hAI_disj p) hA
               right
-              simpa [qp, hnotI, hpg] using hg'
+              simp only [qp, if_neg hnotI, hpg]
+              exact hg'
             · rcases Finset.mem_image.mp h2 with ⟨h₀, hI, heq₀⟩
               rcases Prod.mk.inj heq₀ with ⟨hwg, hh0⟩
               rw [hh0] at hI
               rw [hh0] at hwg
               right
-              simpa [qp, hI, hwg] using hg'
+              simp only [qp, if_pos hI, hwg]
+              exact hg'
           · have hmem' : (g', h) ∈ D'h :=
               Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨hmem, hR⟩, mem_closedNbr_self H h⟩
             exact ⟨g', Finset.mem_union_right _ (Finset.mem_image.mpr ⟨(g', h), hmem', rfl⟩), Or.inr hg'⟩
@@ -250,7 +252,7 @@ theorem hou_lu_bound :
             have hgp : g ∈ closedNbr G p := hRp_in_nbr p (g, h') hxp
             simpa [qp, hnotI] using (mem_closedNbr G).mp hgp
           · have hh'_nbr : h' ∈ closedNbr H h :=
-              (mem_closedNbr H).mpr (Or.inr (H.adj_comm.mp hh'))
+              (mem_closedNbr H).mpr (Or.inr ((H.adj_comm _ _).mp hh'))
             have hmem' : (g, h') ∈ D'h :=
               Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨hmem, hR⟩, hh'_nbr⟩
             exact ⟨g, Finset.mem_union_right _ (Finset.mem_image.mpr ⟨(g, h'), hmem', rfl⟩), Or.inl rfl⟩
@@ -263,7 +265,9 @@ theorem hou_lu_bound :
       congr 1
       ext x
       simp only [D'h, Finset.mem_filter]
-      tauto
+      constructor
+      · rintro ⟨h1, h2⟩; exact ⟨⟨h1, h2 ▸ hh'⟩, h2⟩
+      · rintro ⟨⟨h1, _⟩, h2⟩; exact ⟨h1, h2⟩
     have hdom_le : domNum G ≤ P.card + D'h.card := by
       calc domNum G
           ≤ Kh.card := domNum_le G hKh_dom

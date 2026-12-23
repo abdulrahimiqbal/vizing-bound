@@ -71,7 +71,6 @@ lemma sum_nbrCount_eq_sum_inter (D : Finset (V × W)) (S : Finset W) :
     Finset.sum_const, smul_eq_mul]
   congr 1
   rw [Finset.inter_comm]
-  congr 1
   ext h
   simp [Finset.mem_inter]
 
@@ -110,7 +109,7 @@ private lemma dom_compl_vertDomAt_le {D : Finset (V × W)} (hD : IsDomSet (boxPr
         dsimp only at hh' hg'
         rw [hg'] at hmem
         exact hgnot (Finset.mem_filter.mpr ⟨Finset.mem_univ g,
-          ⟨h', (mem_openNbr H).mpr (H.adj_comm.mp hh'), hmem⟩⟩)
+          ⟨h', (mem_openNbr H).mpr ((H.adj_comm _ _).mp hh'), hmem⟩⟩)
   exact subsetDomNum_le G hdom
 
 /-- **Per-Vertex Inequality (1):** `γ(G) ≤ a_h + b_h`. -/
@@ -174,12 +173,7 @@ lemma BSet_union_WSet (I : Finset W) : BSet H I ∪ WSet H I = Finset.univ \ I :
   ext v
   simp only [BSet, WSet, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and,
     Finset.mem_sdiff]
-  by_cases hv : v ∈ I
-  · simp [hv]
-  · by_cases hex : ∃ h ∈ I, H.Adj v h
-    · simp [hv, hex]
-    · push Not at hex
-      simp [hv, hex]
+  by_cases hv : v ∈ I <;> by_cases hex : ∃ h ∈ I, H.Adj v h <;> simp_all
 
 lemma bCount_add_wCount (D : Finset (V × W)) (I : Finset W) :
     bCount H D I + wCount H D I = ∑ v ∈ Finset.univ \ I, layerCount D v := by
@@ -194,7 +188,7 @@ lemma domNum_le_card_add_subsetDomNum_WSet (I : Finset W) :
     · exact ⟨v, Finset.mem_union_left Q hvI, Or.inl rfl⟩
     · by_cases hex : ∃ h ∈ I, H.Adj v h
       · rcases hex with ⟨h, hhI, hadj⟩
-        exact ⟨h, Finset.mem_union_left Q hhI, Or.inr (H.adj_comm.mp hadj)⟩
+        exact ⟨h, Finset.mem_union_left Q hhI, Or.inr ((H.adj_comm _ _).mp hadj)⟩
       · push Not at hex
         have hvW : v ∈ WSet H I := Finset.mem_filter.mpr ⟨Finset.mem_univ v, hvI, hex⟩
         rcases hQdom v hvW with ⟨q, hqQ, hqv⟩
@@ -245,13 +239,16 @@ theorem leftover_ineq_4 {D : Finset (V × W)} (hD : IsDomSet (boxProd G H) D) (I
         (t := π q) (fun x hx => (Finset.mem_filter.mp hx).2)).symm
       rw [← hfib]
       refine Finset.sum_congr rfl (fun u hu => ?_)
-      refine Finset.card_bij (fun g _ => (g, u)) ?_ ?_ ?_
-      · intro g hg
-        exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hg).2, hu⟩, rfl⟩
-      · intro g₁ _ g₂ _ heq; exact congrArg Prod.fst heq
+      refine Finset.card_bij (fun x _ => x.1) ?_ ?_ ?_
       · intro ⟨g, u'⟩ hx
         rcases Finset.mem_filter.mp hx with ⟨hxDq, rfl⟩
-        exact ⟨g, Finset.mem_filter.mpr ⟨Finset.mem_univ g, (Finset.mem_filter.mp hxDq).1⟩, rfl⟩
+        exact Finset.mem_filter.mpr ⟨Finset.mem_univ g, (Finset.mem_filter.mp hxDq).1⟩
+      · intro ⟨g₁, u₁⟩ hx₁ ⟨g₂, u₂⟩ hx₂ heq
+        have h1 : u₁ = u := (Finset.mem_filter.mp hx₁).2
+        have h2 : u₂ = u := (Finset.mem_filter.mp hx₂).2
+        exact Prod.ext heq (h1.trans h2.symm)
+      · intro g hg
+        exact ⟨(g, u), Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hg).2, hu⟩, rfl⟩, rfl⟩
     rw [Finset.sum_congr rfl hDq_sum, ← Finset.sum_biUnion hπ_disj, hπ_union]
     rfl
   -- 2. For each q ∈ Q, γ_G(V(G) \ L_q) ≤ |D_q|
@@ -277,7 +274,7 @@ theorem leftover_ineq_4 {D : Finset (V × W)} (hD : IsDomSet (boxProd G H) D) (I
           rw [hg'] at hmem
           have hh'π : h' ∈ π q := by
             by_contra hnot
-            exact hno h' hnot (H.adj_comm.mp hh') hmem
+            exact hno h' hnot ((H.adj_comm _ _).mp hh') hmem
           have hxDq : (g, h') ∈ Dq q := Finset.mem_filter.mpr ⟨hmem, hh'π⟩
           exact ⟨g, Finset.mem_image.mpr ⟨(g, h'), hxDq, rfl⟩, Or.inl rfl⟩
     calc subsetDomNum G (Finset.univ \ Lq q)
@@ -320,7 +317,7 @@ theorem leftover_ineq_4 {D : Finset (V × W)} (hD : IsDomSet (boxProd G H) D) (I
         have hh'notI : h' ∉ I := fun hh'I => (Finset.mem_filter.mp huW).2.2 h' hh'I hadj
         have hh'X : h' ∈ Xg :=
           Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨Finset.mem_univ h', hh'notI⟩, hmem⟩
-        exact ⟨h', Finset.mem_union_left _ hh'X, Or.inr (H.adj_comm.mp hadj)⟩
+        exact ⟨h', Finset.mem_union_left _ hh'X, Or.inr ((H.adj_comm _ _).mp hadj)⟩
       · exact ⟨q, Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hqQ, hgL⟩), hqu⟩
     have hle1 : Q.card ≤ Yg.card := by
       rw [hQcard]
@@ -342,6 +339,7 @@ theorem leftover_ineq_4 {D : Finset (V × W)} (hD : IsDomSet (boxProd G H) D) (I
   rw [hQcard, hsum_Dq] at hsum_all
   have hmul : subsetDomNum H (WSet H I) * (3 * domNum G) =
       3 * (subsetDomNum H (WSet H I) * domNum G) := by ring
+  rw [hmul] at hsum_all
   omega
 
 end Leftover
@@ -383,12 +381,13 @@ private lemma sum_le_of_flip1 {α : Type*} [Fintype α] [DecidableEq α]
         = (∑ ω, g ω) + (∑ ω, g (Function.update ω e (!ω e))) := by rw [hcomp]; omega
       _ = ∑ ω, (g ω + g (Function.update ω e (!ω e))) := (Finset.sum_add_distrib).symm
       _ ≤ (2 * B) * Fintype.card (α → Bool) := sum_le_of_pointwise _ (2 * B) h
+  rw [mul_assoc] at hsum
   omega
 
-/-- 2-bit flip averaging bound: if the 4-flip sum at `e₁, e₂` is `≤ 4 * B` everywhere, then
-`∑ ω, g ω ≤ B * |Ω|`. -/
+/-- 2-bit flip averaging bound: if the 4-flip sum at distinct `e₁ ≠ e₂` is `≤ 4 * B` everywhere,
+then `∑ ω, g ω ≤ B * |Ω|`. -/
 private lemma sum_le_of_flip2 {α : Type*} [Fintype α] [DecidableEq α]
-    (g : (α → Bool) → ℕ) (e₁ e₂ : α) (B : ℕ)
+    (g : (α → Bool) → ℕ) (e₁ e₂ : α) (hne : e₁ ≠ e₂) (B : ℕ)
     (h : ∀ ω, g ω + g (Function.update ω e₁ (!ω e₁))
             + g (Function.update ω e₂ (!ω e₂))
             + g (Function.update (Function.update ω e₁ (!ω e₁)) e₂ (!ω e₂)) ≤ 4 * B) :
@@ -398,7 +397,8 @@ private lemma sum_le_of_flip2 {α : Type*} [Fintype α] [DecidableEq α]
   have hc2 : ∑ ω, g (Function.update ω e₂ (!ω e₂)) = ∑ ω, g ω :=
     Equiv.sum_comp (flipEquiv e₂) g
   have hc12 : ∑ ω, g (Function.update (Function.update ω e₁ (!ω e₁)) e₂ (!ω e₂)) = ∑ ω, g ω := by
-    simpa [flipEquiv] using Equiv.sum_comp ((flipEquiv e₁).trans (flipEquiv e₂)) g
+    have hcomp := Equiv.sum_comp ((flipEquiv e₁).trans (flipEquiv e₂)) g
+    simpa [flipEquiv, Function.update_of_ne hne.symm] using hcomp
   have hsum : 4 * ∑ ω : (α → Bool), g ω ≤ (4 * B) * Fintype.card (α → Bool) := by
     calc 4 * ∑ ω, g ω
         = (∑ ω, g ω) + (∑ ω, g (Function.update ω e₁ (!ω e₁)))
@@ -410,6 +410,7 @@ private lemma sum_le_of_flip2 {α : Type*} [Fintype α] [DecidableEq α]
           + g (Function.update (Function.update ω e₁ (!ω e₁)) e₂ (!ω e₂))) := by
             simp only [Finset.sum_add_distrib]
       _ ≤ (4 * B) * Fintype.card (α → Bool) := sum_le_of_pointwise _ (4 * B) h
+  rw [mul_assoc] at hsum
   omega
 
 end FiniteAveragingHelpers
@@ -524,13 +525,16 @@ theorem theorem_A_asymmetric_bound :
     simpa [τ, dif_pos hv] using Classical.choose_spec (hex_partner v hv)
   have hτ_adj : ∀ v ∈ P1_pair, H.Adj v (τ v) :=
     fun v hv => (mem_openNbr H).mp (Finset.mem_inter.mp (hτ_mem v hv)).1
-  have hτ_ne : ∀ v ∈ P1_pair, τ v ≠ v :=
-    fun v hv heq => H.loopless.irrefl v (heq ▸ hτ_adj v hv)
+  have hτ_ne : ∀ v ∈ P1_pair, τ v ≠ v := by
+    intro v hv heq
+    have hadj := hτ_adj v hv
+    rw [heq] at hadj
+    exact H.loopless.irrefl v hadj
   have hτ_in_pair : ∀ v ∈ P1_pair, τ v ∈ P1_pair := by
     intro v hv
     have hu1 : τ v ∈ P1 := (Finset.mem_inter.mp (hτ_mem v hv)).2
     have hvin : v ∈ openNbr H (τ v) ∩ P1 :=
-      Finset.mem_inter.mpr ⟨(mem_openNbr H).mpr (H.adj_comm.mp (hτ_adj v hv)), hP1_pair_sub hv⟩
+      Finset.mem_inter.mpr ⟨(mem_openNbr H).mpr ((H.adj_comm _ _).mp (hτ_adj v hv)), hP1_pair_sub hv⟩
     have hpos : 0 < (openNbr H (τ v) ∩ P1).card := Finset.card_pos.mpr ⟨v, hvin⟩
     exact Finset.mem_sdiff.mpr ⟨hu1, fun hiso => by
       have := (Finset.mem_filter.mp hiso).2; omega⟩
@@ -542,7 +546,7 @@ theorem theorem_A_asymmetric_bound :
     exact Finset.card_le_one.mp hcard u h1 (τ v) h2
   have hτ_invol : ∀ v ∈ P1_pair, τ (τ v) = v := by
     intro v hv
-    exact (hτ_uniq (τ v) (hτ_in_pair v hv) v (hP1_pair_sub hv) (H.adj_comm.mp (hτ_adj v hv))).symm
+    exact (hτ_uniq (τ v) (hτ_in_pair v hv) v (hP1_pair_sub hv) ((H.adj_comm _ _).mp (hτ_adj v hv))).symm
   -- Orient each matched edge using ord : W ≃ Fin (card W)
   let ord : W ≃ Fin (Fintype.card W) := Fintype.equivFin W
   let E_set : Finset W := P1_pair.filter (fun v => ord v < ord (τ v))
@@ -624,7 +628,8 @@ theorem theorem_A_asymmetric_bound :
     constructor
     · intro heq
       simp only [edgeOf] at heq
-      split_ifs at heq with h1 h2 h2
+      by_cases h1 : ord u < ord (τ u) <;> by_cases h2 : ord v < ord (τ v) <;>
+        simp only [h1, h2, ↓reduceIte] at heq
       · exact Or.inl heq
       · exact Or.inr heq
       · exact Or.inr (by rw [← heq, hτ_invol u hu])
@@ -679,18 +684,17 @@ theorem theorem_A_asymmetric_bound :
         apply Subtype.ext
         rw [← hpick_edgeOf ω e, heq]
       subst he_eq
-      simp only [pick, ev, edgeOf, wantBit] at heq ⊢
-      split_ifs at heq with h1 h2 h2
-      · simp [h1, h2]
-      · exact (hτ_ne v hv heq).elim
-      · exact (hτ_ne v hv heq.symm).elim
-      · rw [hτ_invol v hv] at heq
-        simp [h1, h2]
-      · simp [h1, h2]
-      · rw [hτ_invol v hv] at heq
-        simp [h1, h2]
-      · exact (hτ_ne v hv heq.symm).elim
-      · exact (hτ_ne v hv heq).elim
+      cases hbit : ω ev
+      · simp only [pick, hbit, Bool.false_eq_true, ↓reduceIte, ev, edgeOf, wantBit] at heq ⊢
+        by_cases hlt : ord v < ord (τ v)
+        · simp only [hlt, ↓reduceIte] at heq
+          exact (hτ_ne v hv heq).elim
+        · simp [hlt]
+      · simp only [pick, hbit, ↓reduceIte, ev, edgeOf, wantBit] at heq ⊢
+        by_cases hlt : ord v < ord (τ v)
+        · simp [hlt]
+        · simp only [hlt, ↓reduceIte] at heq
+          exact (hτ_ne v hv heq).elim
     · intro hbit
       refine Finset.mem_image.mpr ⟨ev, Finset.mem_univ ev, ?_⟩
       simp only [pick, ev, edgeOf, wantBit] at hbit ⊢
@@ -727,7 +731,6 @@ theorem theorem_A_asymmetric_bound :
     have hsum_ind : ∀ (S : Finset W) (c : ℕ),
         ∑ h ∈ S, c * layerCount D h = ∑ x : W, (if x ∈ S then c else 0) * layerCount D x := by
       intro S c
-      rw [← Finset.sum_filter]
       have hfilt : Finset.univ.filter (fun x => x ∈ S) = S := by ext x; simp
       calc ∑ h ∈ S, c * layerCount D h
           = ∑ x ∈ S, (if x ∈ S then c else 0) * layerCount D x :=
@@ -1015,8 +1018,8 @@ theorem theorem_A_asymmetric_bound :
                       rcases Finset.mem_filter.mp hu with ⟨hu2, huR⟩
                       have hu1 : u ∈ openNbr H x ∩ P1_pair := hy_eq.symm ▸ hu2
                       exact Finset.mem_inter.mpr ⟨(Finset.mem_inter.mp hu1).1, huR⟩
-                  rw [hsub, Finset.card_filter, Finset.sum_pair hyne,
-                      hmem_Rset_iff ω' y₁ hy1_pair, hmem_Rset_iff ω' y₂ hy2_pair]
+                  rw [hsub, Finset.card_filter, Finset.sum_pair hyne]
+                  simp only [hmem_Rset_iff ω' y₁ hy1_pair, hmem_Rset_iff ω' y₂ hy2_pair]
                 by_cases hsame : e₁ = e₂
                 · -- TYPE 5f: (0, 2) same edge -> pointwise coeff8 = 4 + 2 = 6 ≤ 8!
                   apply sum_le_of_pointwise
@@ -1037,14 +1040,11 @@ theorem theorem_A_asymmetric_bound :
                   have hxnotW : x ∉ WSet H (Iset ω) := Finset.disjoint_left.mp (BSet_disjoint_WSet H _) hxB
                   simp [coeff8, hxP2, h0_P2, hxIso, hk10, hxnotR ω, hR1, hxnotW, hxB]
                 · -- TYPE 5g: (0, 2) distinct edges -> 2-bit flip at e₁, e₂: 10 + 6 + 6 + 8 = 30 ≤ 32!
-                  apply sum_le_of_flip2 (coeff8 · x) e₁ e₂ 8
+                  apply sum_le_of_flip2 (coeff8 · x) e₁ e₂ hsame 8
                   intro ω
                   have heval : ∀ ω' : Ω, coeff8 ω' x =
-                      match (ω' e₁ == wantBit y₁), (ω' e₂ == wantBit y₂) with
-                      | true, true   => 10
-                      | true, false  => 6
-                      | false, true  => 6
-                      | false, false => 8 := by
+                      if ω' e₁ = wantBit y₁ then (if ω' e₂ = wantBit y₂ then 10 else 6)
+                      else (if ω' e₂ = wantBit y₂ then 6 else 8) := by
                     intro ω'
                     have hbase : coeff8 ω' x = 4 * (openNbr H x ∩ Rset ω').card
                         + (if x ∈ WSet H (Iset ω') then 8 else 0)
