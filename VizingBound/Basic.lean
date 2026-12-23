@@ -253,7 +253,7 @@ lemma isTwoPacking_iff_closedNbr_inter_card_le_one
     have hw' : w ∈ closedNbr G v ∩ P := by
       rw [Finset.mem_inter, mem_closedNbr_comm, mem_closedNbr]
       exact ⟨hvw, hw⟩
-    exact hne (Finset.card_le_one.mp (hcard v) hu' hw')
+    exact hne (Finset.card_le_one.mp (hcard v) u hu' w hw')
 
 lemma isTwoPacking_iff_disjoint_closedNbr
     [Fintype V] [DecidableEq V] [DecidableRel G.Adj] (P : Finset V) :
@@ -359,8 +359,7 @@ lemma exists_kPackingFn (k : ℕ) :
 lemma kDomNum_set_nonempty (k : ℕ) :
     {m : ℕ | ∃ g : V → ℕ, IsKDomFn G k g ∧ ∑ u : V, g u = m}.Nonempty := by
   refine ⟨k * Fintype.card V, fun _ => k, fun v => ?_, ?_⟩
-  · calc k ≤ ∑ _u ∈ closedNbr G v, k :=
-      Finset.single_le_sum (fun _ _ => Nat.zero_le _) (mem_closedNbr_self G v)
+  · exact Finset.single_le_sum (fun _ _ => Nat.zero_le _) (mem_closedNbr_self G v)
   · simp [Nat.mul_comm]
 
 lemma kDomNum_le {k : ℕ} {g : V → ℕ} (hg : IsKDomFn G k g) :
@@ -401,7 +400,7 @@ lemma kPackingFn_kDomFn_duality {k m : ℕ} {f g : V → ℕ}
     simp_rw [hL, hR]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl (fun u _ => Finset.sum_congr rfl (fun v _ => ?_))
-    rw [mem_closedNbr_comm]
+    simp [mem_closedNbr_comm]
   have h2 : ∑ u : V, g u * (∑ v ∈ closedNbr G u, f v) ≤ k * (∑ u : V, g u) := by
     rw [Finset.mul_sum]
     refine Finset.sum_le_sum (fun u _ => ?_)
@@ -459,7 +458,7 @@ lemma card_le_packingNum_of_isTwoPacking {P : Finset V} (hP : IsTwoPacking G P) 
   have hf : IsKPackingFn G 1 f := by
     intro v
     have hsum : ∑ u ∈ closedNbr G v, f u = (closedNbr G v ∩ P).card := by
-      simp [f, Finset.sum_ite, Finset.filter_mem_eq_inter]
+      simp [f]
     rw [hsum]
     exact (isTwoPacking_iff_closedNbr_inter_card_le_one G P).mp hP v
   have htot : ∑ u : V, f u = P.card := by simp [f]
@@ -475,7 +474,7 @@ lemma packingNum_eq_subsetPackingNum_univ : packingNum G = subsetPackingNum G Fi
       intro u
       have hle : f u ≤ 1 := isKPackingFn_le_self G hf u
       simp only [P, Finset.mem_filter, Finset.mem_univ, true_and]
-      omega
+      split_ifs <;> omega
     have hP : IsTwoPacking G P := by
       rw [isTwoPacking_iff_closedNbr_inter_card_le_one]
       intro v
@@ -484,11 +483,10 @@ lemma packingNum_eq_subsetPackingNum_univ : packingNum G = subsetPackingNum G Fi
         calc ∑ u ∈ closedNbr G v, f u
             = ∑ u ∈ closedNbr G v, if u ∈ P then 1 else 0 :=
               Finset.sum_congr rfl (fun u _ => h01 u)
-          _ = (closedNbr G v ∩ P).card := by
-              simp [Finset.sum_ite, Finset.filter_mem_eq_inter]
+          _ = (closedNbr G v ∩ P).card := by simp
       omega
     have hcard : P.card = packingNum G := by
-      rw [← hsum]
+      rw [packingNum, ← hsum]
       calc P.card = ∑ u : V, if u ∈ P then 1 else 0 := by simp
         _ = ∑ u : V, f u := Finset.sum_congr rfl (fun u _ => (h01 u).symm)
     rw [← hcard]
@@ -519,7 +517,7 @@ theorem mul_packingNum_le_kPackingNum (k : ℕ) : k * packingNum G ≤ kPackingN
       _ ≤ k * 1 := Nat.mul_le_mul_left k (hf v)
       _ = k := Nat.mul_one k
   have hsum' : ∑ u : V, f' u = k * packingNum G := by
-    rw [← hsum, ← Finset.mul_sum]
+    rw [packingNum, ← hsum, ← Finset.mul_sum]
   rw [← hsum']
   exact le_kPackingNum G hf'
 

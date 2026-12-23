@@ -346,7 +346,7 @@ theorem steiner_lemma_2_1 (S : Finset V)
           by_cases hqP : q ∈ P
           · have hq_inter : q ∈ closedNbr G v ∩ P := Finset.mem_inter.mpr ⟨hq.1, hqP⟩
             have hp_inter : p ∈ closedNbr G v ∩ P := Finset.mem_inter.mpr hp
-            exact hqp (Finset.card_le_one.mp hP1 hq_inter hp_inter)
+            exact hqp (Finset.card_le_one.mp hP1 q hq_inter p hp_inter)
           · -- q ∈ I \ P ⊆ A and p ∈ I ∩ P, and v ∈ N[q] ∩ N[p], contradicting vertex cover!
             have hqS : q ∈ S := (Finset.mem_sdiff.mp hq.2).1
             have hqA : q ∈ A := Finset.mem_sdiff.mpr ⟨hqS, hqP⟩

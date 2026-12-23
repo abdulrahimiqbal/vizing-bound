@@ -442,7 +442,7 @@ theorem theorem_A_asymmetric_bound :
     omega
   -- Total weight identity: ρ^{{2}}(H) = 2 * |P2| + |P1|
   have hf_decomp_sum : twoPackingNum H = 2 * P2.card + P1.card := by
-    rw [← hf_sum]
+    rw [twoPackingNum, ← hf_sum]
     have hval : ∀ v : W, f v = (if v ∈ P2 then 2 else 0) + (if v ∈ P1 then 1 else 0) := by
       intro v
       have hle := hf_le2 v
@@ -533,7 +533,7 @@ theorem theorem_A_asymmetric_bound :
     have h1 : u ∈ openNbr H v ∩ P1 := Finset.mem_inter.mpr ⟨(mem_openNbr H).mpr hadj, hu⟩
     have h2 : τ v ∈ openNbr H v ∩ P1 := hτ_mem v hv
     have hcard : (openNbr H v ∩ P1).card ≤ 1 := by rw [hpair_uniq v hv]
-    exact Finset.card_le_one.mp hcard h1 h2
+    exact Finset.card_le_one.mp hcard u h1 (τ v) h2
   have hτ_invol : ∀ v ∈ P1_pair, τ (τ v) = v := by
     intro v hv
     exact (hτ_uniq (τ v) (hτ_in_pair v hv) v (hP1_pair_sub hv) (H.symm (hτ_adj v hv))).symm

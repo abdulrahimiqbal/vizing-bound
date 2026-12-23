@@ -237,7 +237,7 @@ theorem G10_fracDom_exact :
       simp_rw [hL, hR]
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl (fun u _ => Finset.sum_congr rfl (fun v _ => ?_))
-      rw [mem_closedNbr_comm]
+      simp [mem_closedNbr_comm]
     have h2 : ∑ u : Fin 10, w u * ∑ v ∈ closedNbr G10 u, (g10Pack4 v : ℝ) ≤
         4 * ∑ u : Fin 10, w u := by
       rw [Finset.mul_sum]
