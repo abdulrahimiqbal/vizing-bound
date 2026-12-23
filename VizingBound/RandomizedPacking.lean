@@ -70,6 +70,7 @@ lemma sum_nbrCount_eq_sum_inter (D : Finset (V × W)) (S : Finset W) :
   rw [Finset.sum_congr rfl hterm, Finset.sum_ite, Finset.sum_const_zero, add_zero,
     Finset.sum_const, smul_eq_mul]
   congr 1
+  congr 1
   rw [Finset.inter_comm]
   ext h
   simp [Finset.mem_inter]
@@ -326,6 +327,7 @@ theorem leftover_ineq_4 {D : Finset (V × W)} (hD : IsDomSet (boxProd G H) D) (I
       Finset.card_union_le _ _
     have hsplit : (Q.filter (fun q => g ∈ Lq q)).card + (Q.filter (fun q => g ∉ Lq q)).card = Q.card :=
       Finset.card_filter_add_card_filter_not (fun q => g ∈ Lq q)
+    change (Q.filter (fun q => g ∈ Lq q)).card ≤ Xg.card
     omega
   -- 4. Combine with Steiner's Lemma 2.3 on each q ∈ Q and sum over Q!
   have hper_q : ∀ q ∈ Q, 3 * domNum G ≤ 3 * (Dq q).card + (Lq q).card + twoPackingNum G := by
@@ -605,10 +607,9 @@ theorem theorem_A_asymmetric_bound :
   have hedgeOf_τ : ∀ v ∈ P1_pair, edgeOf (τ v) = edgeOf v := by
     intro v hv
     simp only [edgeOf, hτ_invol v hv]
-    split_ifs with h1 h2
+    by_cases h1 : ord (τ v) < ord v <;> by_cases h2 : ord v < ord (τ v) <;>
+      simp only [h1, h2, ↓reduceIte]
     · exact (lt_asymm h1 h2).elim
-    · rfl
-    · rfl
     · rcases lt_trichotomy (ord v) (ord (τ v)) with ha | hb | hc
       · exact (h2 ha).elim
       · exact (hτ_ne v hv (ord.injective hb.symm)).elim
@@ -733,12 +734,10 @@ theorem theorem_A_asymmetric_bound :
       intro S c
       have hfilt : Finset.univ.filter (fun x => x ∈ S) = S := by ext x; simp
       calc ∑ h ∈ S, c * layerCount D h
-          = ∑ x ∈ S, (if x ∈ S then c else 0) * layerCount D x :=
-            Finset.sum_congr rfl (fun x hx => by simp [hx])
-        _ = ∑ x : W, (if x ∈ S then c else 0) * layerCount D x := by
-            rw [← hfilt, Finset.sum_filter]
-            refine Finset.sum_congr rfl (fun x _ => ?_)
-            split_ifs <;> simp
+          = ∑ h ∈ Finset.univ.filter (fun x => x ∈ S), c * layerCount D h := by rw [hfilt]
+        _ = ∑ x : W, if x ∈ S then c * layerCount D x else 0 := Finset.sum_filter _ _
+        _ = ∑ x : W, (if x ∈ S then c else 0) * layerCount D x :=
+            Finset.sum_congr rfl (fun x _ => by split_ifs <;> simp)
     have hsum_nbr : ∀ (S : Finset W) (c : ℕ),
         ∑ h ∈ S, c * nbrCount H D h = ∑ x : W, (c * (openNbr H x ∩ S).card) * layerCount D x := by
       intro S c
@@ -1019,6 +1018,7 @@ theorem theorem_A_asymmetric_bound :
                       have hu1 : u ∈ openNbr H x ∩ P1_pair := hy_eq.symm ▸ hu2
                       exact Finset.mem_inter.mpr ⟨(Finset.mem_inter.mp hu1).1, huR⟩
                   rw [hsub, Finset.card_filter, Finset.sum_pair hyne]
+                  dsimp only [e₁, e₂]
                   simp only [hmem_Rset_iff ω' y₁ hy1_pair, hmem_Rset_iff ω' y₂ hy2_pair]
                 by_cases hsame : e₁ = e₂
                 · -- TYPE 5f: (0, 2) same edge -> pointwise coeff8 = 4 + 2 = 6 ≤ 8!
