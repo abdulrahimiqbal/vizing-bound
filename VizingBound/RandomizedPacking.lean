@@ -1,4 +1,6 @@
-import VizingBound.SubsetDom
+module
+
+public import VizingBound.SubsetDom
 
 /-!
 # Theorem A: Asymmetric Randomized Two-Packing Decomposition Bound
@@ -20,6 +22,8 @@ Structure:
    using pointwise, 1-bit flip, and 2-bit flip involution arguments.
 5. Exact algebraic cancellation yielding **Theorem A**.
 -/
+
+@[expose] public section
 
 namespace VizingBound
 

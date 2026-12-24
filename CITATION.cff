@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+title: "Breaking the Two-Thirds Barrier for Vizing's Conjecture via Randomized Two-Packing Decomposition"
+message: "If you use this formalization, please cite it as below."
+type: software
+authors:
+  - family-names: Iqbal
+    given-names: Abdul Rahim
+doi: "10.5281/zenodo.25573774"
+url: "https://zenodo.org/records/25573774"
+repository-code: "https://github.com/abdulrahimiqbal/vizing-bound"
+license: Apache-2.0
+version: "1.0.0"
+date-released: "2026-12-23"

@@ -1,0 +1,328 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Breaking the Two-Thirds Barrier for Vizing's Conjecture via Randomized Two-Packing Decomposition"
+  description: >-
+    Sorry-free Lean 4 + Mathlib formalization of the preprint "Breaking the Two-Thirds Barrier
+    for Vizing's Conjecture via Randomized Two-Packing Decomposition" (Abdul Rahim Iqbal,
+    Zenodo, doi:10.5281/zenodo.25573774), establishing a universal lower bound on the domination
+    number of Cartesian products of finite simple graphs strictly surpassing 2/3 together with
+    an explicit 10-vertex obstruction to the linear k = 3 packing hierarchy:
+    (1) Main Theorem (vizing_world_record, vizing_world_record_beats_two_thirds,
+    cOpt_decimal_bracket): for all finite simple graphs G and H on Fintype vertex sets (including
+    empty and disconnected graphs), gamma(G □ H) >= ((39 - sqrt(21)) / 50) * gamma(G) * gamma(H),
+    where 2/3 < (39 - sqrt(21)) / 50 and 0.688348 < (39 - sqrt(21)) / 50 < 0.688349;
+    (2) Theorem A (theorem_A_asymmetric_bound) and 4D optimization (four_dim_optimization):
+    asymmetric randomized two-packing decomposition bound proved via exact finite averaging over
+    2^{r_e} edge-orientation outcomes (zero measure theory), combined with the elementary 8-case
+    lower bound max(H_1, H_2, F_1, F_2) >= (39 - sqrt(21)) / 50 on 0 <= x_1 <= x_2 <= 1,
+    0 <= y_1 <= y_2 <= 1;
+    (3) Self-contained auxiliary theorems: Brešar's subset-domination lemma
+    (bresar_subsetDom_lemma), Steiner's Lemmas 2.1 and 2.3 (steiner_lemma_2_1 via an internal
+    proof of König's theorem from Mathlib's Hall's marriage theorem, and steiner_lemma_2_3),
+    the hybrid subset-domination bound (subsetDom_miracle_lemma), and a self-contained
+    maximal-independent-set proof of Hou–Lu (2009) and Steiner Corollary 3.3 (hou_lu_bound,
+    steiner_cor_3_3, steiner_cor_3_3_real);
+    (4) Theorem B (10-vertex k = 3 obstruction G10): explicit 10-vertex graph G10 on Fin 10 with
+    subset S10 = {5, 6, 7, 8, 9} satisfying |N_{G10}[v] ∩ S10| <= 3 everywhere
+    (G10_max_nbr_in_S), gamma_{G10}(S10) = gamma(G10) = 3 (G10_subsetDomNum, G10_domNum),
+    rho(G10) = 2 (G10_packingNum), rho^{{2}}(G10) = 4 (G10_twoPackingNum), rho^{{3}}(G10) = 6
+    (G10_threePackingNum), and exact fractional domination number gamma_f(G10) = 9/4
+    (G10_fracDom_exact), refuting both candidate k = 3 inequalities (G10_refutes_k3_packing_ineq,
+    G10_refutes_fractional_k3_ineq) and proving the linear k = 3 slope obstruction at
+    tOpt = (9 - sqrt(21)) / 10 (G10_k3_hierarchy_slope_obstruction).
+  authors:
+    - "Abdul Rahim Iqbal"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Abdul Rahim Iqbal"
+
+classification:
+  arxiv: ["math.CO"]
+  msc2020: ["05C69", "05C76", "05C70", "05C72"]
+
+sources:
+  - title: "Breaking the Two-Thirds Barrier for Vizing's Conjecture via Randomized Two-Packing Decomposition"
+    authors:
+      - "Abdul Rahim Iqbal"
+    id: "doi:10.5281/zenodo.25573774"
+    type: "preprint"
+    location: "https://zenodo.org/records/25573774"
+    relationship: "formalizes"
+    note: >-
+      Primary source formalized in full: Main Theorem (Theorem 1.1), Theorem A (Theorem 1.2),
+      Theorem B (Theorem 1.3), 4D algebraic optimization (Proposition 4.1), and all Section 2
+      auxiliary lemmas and theorems (Lemmas 2.1-2.3, Remark 2.4, Theorem 2.5).
+  - title: "Some unsolved problems in graph theory"
+    authors:
+      - "Vadim G. Vizing"
+    type: "article"
+    location: "Uspekhi Mat. Nauk 23 (1968), 117-134"
+    relationship: "background"
+    note: >-
+      Poses Vizing's conjecture gamma(G □ H) >= gamma(G) * gamma(H) for all finite simple graphs
+      (building on Vizing 1963, Vychisl. Sistemy 9, 30-43).
+  - title: "An inequality related to Vizing's conjecture"
+    authors:
+      - "W. Edwin Clark"
+      - "Stephen Suen"
+    type: "article"
+    location: "Electron. J. Combin. 7 (2000), Note 4"
+    relationship: "background"
+    note: >-
+      Establishes the seminal universal 1/2-bound gamma(G □ H) >= (1/2) * gamma(G) * gamma(H).
+  - title: "On the {k}-domination number of Cartesian products of graphs"
+    authors:
+      - "Xinmin Hou"
+      - "You Lu"
+    type: "article"
+    location: "Discrete Math. 309 (2009), 3413-3419"
+    relationship: "background"
+    note: >-
+      Original source of the {k}-domination bound gamma(G □ H) >= rho(G) * gamma(H) +
+      gamma^{{gamma(G) - rho(G)}}(H), proved here self-containedly via maximal independent sets
+      in VizingBound.hou_lu_bound.
+  - title: "An improved inequality related to Vizing's conjecture"
+    authors:
+      - "Stephen Suen"
+      - "Jennifer Tarr"
+    type: "article"
+    location: "Electron. J. Combin. 19 (2012), Paper 8"
+    relationship: "background"
+    note: >-
+      Refines the Clark-Suen 1/2-bound by additive lower-order terms.
+  - title: "Improving the Clark-Suen bound on the domination number of the Cartesian product of graphs"
+    authors:
+      - "Boštjan Brešar"
+    type: "article"
+    location: "Discrete Math. 340 (2017), 2398-2401"
+    relationship: "background"
+    note: >-
+      Introduces the subset-domination method and packing-dependent refinement formalized here in
+      VizingBound.bresar_subsetDom_lemma.
+  - title: "An improved bound in Vizing's conjecture"
+    authors:
+      - "Shira Zerbib"
+    type: "article"
+    location: "Graphs Combin. 35 (2019), 1401-1404"
+    relationship: "background"
+    note: >-
+      Further improves the additive lower-order terms in the Clark-Suen / Suen-Tarr inequality.
+  - title: "A constant-factor step towards Vizing's conjecture"
+    authors:
+      - "Raphael Steiner"
+    id: "arXiv:2606.14414"
+    type: "preprint"
+    location: "https://arxiv.org/abs/2606.14414"
+    relationship: "background"
+    note: >-
+      Proves the first universal constant-factor improvement over 1/2, (5 + sqrt(73)) / 24,
+      introducing Lemmas 2.1 and 2.3 and Corollary 3.3 formalized self-containedly here in
+      steiner_lemma_2_1, steiner_lemma_2_3, steiner_cor_3_3, and steiner_cor_3_3_real.
+  - title: "A 2/3 bound for Vizing's conjecture"
+    authors:
+      - "Mohsen Aliabadi"
+      - "Elliot Krop"
+    id: "arXiv:2607.01109"
+    type: "preprint"
+    location: "https://arxiv.org/abs/2607.01109"
+    relationship: "background"
+    note: >-
+      Raises the universal constant to 2/3 and proves in Proposition 5.1 that combining their
+      deterministic 2-packing partition inequalities with Steiner and Hou-Lu cannot exceed 2/3,
+      motivating the randomized 2-packing decomposition bound strictly surpassing 2/3 here.
+
+status:
+  scope: >-
+    Sorry-free formalization using standard Lean 4 axioms only (zero sorry, zero native_decide),
+    verifying all 22 headline theorems in Challenge.lean: Main Theorem (vizing_world_record,
+    vizing_world_record_beats_two_thirds, cOpt_decimal_bracket), Proposition 4.1
+    (four_dim_optimization), Theorem A (theorem_A_asymmetric_bound), Section 2 auxiliary results
+    (bresar_subsetDom_lemma, steiner_lemma_2_1, steiner_lemma_2_3, subsetDom_miracle_lemma,
+    hou_lu_bound, steiner_cor_3_3, steiner_cor_3_3_real), and Theorem B for the explicit
+    10-vertex obstruction graph G10 (G10_max_nbr_in_S, G10_subsetDomNum, G10_domNum,
+    G10_packingNum, G10_twoPackingNum, G10_threePackingNum, G10_fracDom_exact,
+    G10_refutes_k3_packing_ineq, G10_refutes_fractional_k3_ineq,
+    G10_k3_hierarchy_slope_obstruction). Internal supporting lemmas (basic LP duality, König's
+    theorem konig_bipartite_matching, per-vertex and leftover inequalities, and S10.card = 5)
+    are also proved sorry-free in VizingBound/.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini (Google DeepMind)"]
+      framework: "Antigravity"
+      tool_setup: >-
+        AI-assisted mathematical proof discovery and Lean 4 + Mathlib formalization under the
+        author's direction: the author directed the mathematical problem formulation, randomized
+        two-packing decomposition strategy, 10-vertex obstruction construction, verification
+        standards, and audits; AI agents assisted with proof exploration, LaTeX drafting, and
+        Lean 4 formalization verified end-to-end by the Lean 4 kernel and independent checkers.
+      cost:
+        wall_time: "about two days total"
+        spend_usd: "under $1 cloud compute plus subscription"
+        hardware: "local laptop + GitHub Actions cloud build runner"
+      prompting_notes: "n/a"
+  spend_usd: "under $1 cloud compute plus subscription"
+  notes: >-
+    All proofs verified end-to-end by Lean 4.36.0, Palomar mechanical preflight (Comparator,
+    con-ron --verified, nanoda), and an independent Python verification script with zero sorry,
+    zero native_decide, and standard axioms only.
+
+fidelity:
+  divergences: >-
+    All 22 headline theorems in Challenge.lean match the Zenodo preprint
+    (doi:10.5281/zenodo.25573774) with five explicit formalization details noted for precision:
+    (1) Finite simple graphs are modeled as SimpleGraph V on [Fintype V] with [DecidableEq V]
+    and [DecidableRel G.Adj] (standard decidability instances that always exist classically on
+    finite types); empty graphs (domNum = 0) and disconnected graphs are explicitly included.
+    (2) four_dim_optimization formalizes the lower bound cOpt <= max(H_1, H_2, F_1, F_2) on
+    0 <= x_1 <= x_2 <= 1, 0 <= y_1 <= y_2 <= 1; the sharpness identities at (tOpt, tOpt, tOpt,
+    tOpt) are proved internally as cOpt_eq_H and cOpt_eq_F in VizingBound/Optimization.lean
+    rather than bundled into the compared theorem four_dim_optimization.
+    (3) For Theorem B, G10_fracDom_exact characterizes the exact fractional domination number
+    gamma_f(G10) = 9/4 directly via both a primal witness of total weight 9/4 and a universal
+    dual lower bound >= 9/4 over all fractional dominating functions (IsFracDomFn G10 w), and
+    G10_refutes_fractional_k3_ineq records |S10| + 3 * (9/4) < 4 * gamma_{G10}(S10). The
+    cardinality S10.card = 5 is proved internally as G10_S_card, and independence of S10 =
+    {5, 6, 7, 8, 9} is immediate from the explicit adjacency function g10Adj.
+    (4) In G10_k3_hierarchy_slope_obstruction, the hypothesis hvalid is the candidate linear
+    inequality 4 * gamma_G(S) <= |S| + alpha_3 * rho^{{3}}(G) + alpha_2 * rho^{{2}}(G) +
+    alpha_1 * rho(G) evaluated at (G10, S10) (a necessary condition for any universally valid
+    linear inequality of that form), from which both 7/2 <= 3*alpha_3 + 2*alpha_2 + alpha_1 and
+    the strict leftover-slope comparison at tOpt follow.
+    (5) The probabilistic averaging in Theorem A is formalized purely via finite sums over
+    {e // e in E_set} -> Bool in N using 1-bit and 2-bit flip bijections, avoiding measure
+    theory while proving the exact same deterministic graph inequality.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Gemini (Google DeepMind), independent adversarial audit pass"
+  notes: >-
+    Verified end-to-end by Lean 4.36.0 kernel, Comparator, con-ron --verified, and nanoda with
+    zero sorry, zero native_decide, and only [propext, Classical.choice, Quot.sound].
+
+alignment:
+  namespace: "VizingBound"
+  statements:
+    - source: "Zenodo doi:10.5281/zenodo.25573774, Theorem 1.1 (Main Theorem)"
+      lean: "VizingBound.vizing_world_record"
+      module: "Challenge"
+      status: "proved"
+      note: "Universal lower bound gamma(G □ H) >= ((39 - sqrt(21)) / 50) * gamma(G) * gamma(H) for all finite simple graphs G, H."
+    - source: "Zenodo doi:10.5281/zenodo.25573774, Section 1.1 (strict improvement over 2/3)"
+      lean: "VizingBound.vizing_world_record_beats_two_thirds"
+      module: "Challenge"
+      status: "proved"
+      note: "Certifies 2/3 < (39 - sqrt(21)) / 50."
+    - source: "Zenodo doi:10.5281/zenodo.25573774, Section 1.1 / Section 4 (decimal bracket)"
+      lean: "VizingBound.cOpt_decimal_bracket"
+      module: "Challenge"
+      status: "proved"
+      note: "Certifies 0.688348 < (39 - sqrt(21)) / 50 < 0.688349."
+    - source: "Zenodo doi:10.5281/zenodo.25573774, Proposition 4.1 (8-case 4D optimization lower bound)"
+      lean: "VizingBound.four_dim_optimization"
+      module: "Challenge"
+      status: "proved"
+      note: "Proves cOpt <= max(H_1, H_2, F_1, F_2) on 0 <= x_1 <= x_2 <= 1, 0 <= y_1 <= y_2 <= 1 (sharpness identities cOpt_eq_H and cOpt_eq_F proved internally)."
+    - source: "Zenodo doi:10.5281/zenodo.25573774, Theorem 1.2 (Theorem A)"
+      lean: "VizingBound.theorem_A_asymmetric_bound"
+      module: "Challenge"
+      status: "proved"
+      note: "Asymmetric randomized two-packing decomposition bound proved via exact finite averaging over 2^{r_e} outcomes."
+    - source: "Zenodo doi:10.5281/zenodo.25573774, Lemma 2.2 (Brešar's subset-domination lemma)"
+      lean: "VizingBound.bresar_subsetDom_lemma"
+      module: "Challenge"
+      status: "proved"
+      note: "Self-contained greedy-peeling proof of 2 * gamma_G(S) <= |S| + rho_G(S)."
+    - source: "Zenodo doi:10.5281/zenodo.25573774, Lemma 2.3(1) (Steiner Lemma 2.1)"
+      lean: "VizingBound.steiner_lemma_2_1"
+      module: "Challenge"
+      status: "proved"
+      note: "Self-contained proof via König's theorem (derived from Mathlib's Hall's marriage theorem) that |N_G[v] ∩ S| <= 2 implies gamma_G(S) + rho_G(S) <= rho^{{2}}(G)."
+    - source: "Zenodo doi:10.5281/zenodo.25573774, Lemma 2.3(2) (Steiner Lemma 2.3)"
+      lean: "VizingBound.steiner_lemma_2_3"
+      module: "Challenge"
+      status: "proved"
+      note: "Self-contained proof of 3 * gamma_G(S) <= |S| + rho^{{2}}(G)."
+    - source: "Zenodo doi:10.5281/zenodo.25573774, Remark 2.4 (hybrid subset-domination estimate)"
+      lean: "VizingBound.subsetDom_miracle_lemma"
+      module: "Challenge"
+      status: "proved"
+      note: "Elementary proof of 6 * gamma_G(S) <= 2 * |S| + rho^{{2}}(G) + 3 * rho_G(S)."
+    - source: "Zenodo doi:10.5281/zenodo.25573774, Theorem 2.5 part 1 (Hou–Lu 2009 bound)"
+      lean: "VizingBound.hou_lu_bound"
+      module: "Challenge"
+      status: "proved"
+      note: "Self-contained maximal-independent-set proof of rho(G)*gamma(H) + gamma^{{gamma(G) - rho(G)}}(H) <= gamma(G □ H)."
+    - source: "Zenodo doi:10.5281/zenodo.25573774, Theorem 2.5 part 2 (Steiner Corollary 3.3, N form)"
+      lean: "VizingBound.steiner_cor_3_3"
+      module: "Challenge"
+      status: "proved"
+      note: "Exact natural-number form 2*rho(G)*gamma(H) + rho^{{2}}(H)*(gamma(G) - rho(G)) <= 2*gamma(G □ H)."
+    - source: "Zenodo doi:10.5281/zenodo.25573774, Theorem 2.5 part 2 (Steiner Corollary 3.3, R form)"
+      lean: "VizingBound.steiner_cor_3_3_real"
+      module: "Challenge"
+      status: "proved"
+      note: "Real-valued form rho(G)*gamma(H) + (rho^{{2}}(H)/2)*(gamma(G) - rho(G)) <= gamma(G □ H)."
+    - source: "Zenodo doi:10.5281/zenodo.25573774, Theorem 1.3 (G10 neighborhood degree bound)"
+      lean: "VizingBound.G10_max_nbr_in_S"
+      module: "Challenge"
+      status: "proved"
+      note: "Kernel-checked proof that |N_{G10}[v] ∩ S10| <= 3 for every v : Fin 10."
+    - source: "Zenodo doi:10.5281/zenodo.25573774, Theorem 1.3 (G10 subset domination number)"
+      lean: "VizingBound.G10_subsetDomNum"
+      module: "Challenge"
+      status: "proved"
+      note: "Proves gamma_{G10}(S10) = 3."
+    - source: "Zenodo doi:10.5281/zenodo.25573774, Theorem 1.3 (G10 domination number)"
+      lean: "VizingBound.G10_domNum"
+      module: "Challenge"
+      status: "proved"
+      note: "Proves gamma(G10) = 3."
+    - source: "Zenodo doi:10.5281/zenodo.25573774, Theorem 1.3 (G10 2-packing number)"
+      lean: "VizingBound.G10_packingNum"
+      module: "Challenge"
+      status: "proved"
+      note: "Proves rho(G10) = 2."
+    - source: "Zenodo doi:10.5281/zenodo.25573774, Theorem 1.3 (G10 2-packing-function number)"
+      lean: "VizingBound.G10_twoPackingNum"
+      module: "Challenge"
+      status: "proved"
+      note: "Proves rho^{{2}}(G10) = 4."
+    - source: "Zenodo doi:10.5281/zenodo.25573774, Theorem 1.3 (G10 3-packing-function number)"
+      lean: "VizingBound.G10_threePackingNum"
+      module: "Challenge"
+      status: "proved"
+      note: "Proves rho^{{3}}(G10) = 6."
+    - source: "Zenodo doi:10.5281/zenodo.25573774, Theorem 1.3 (G10 exact fractional domination number)"
+      lean: "VizingBound.G10_fracDom_exact"
+      module: "Challenge"
+      status: "proved"
+      note: "Primal witness and universal dual lower bound establishing gamma_f(G10) = 9/4."
+    - source: "Zenodo doi:10.5281/zenodo.25573774, Theorem 1.3(1) (refutation of linear k = 3 packing bound)"
+      lean: "VizingBound.G10_refutes_k3_packing_ineq"
+      module: "Challenge"
+      status: "proved"
+      note: "Proves |S10| + rho^{{3}}(G10) + rho^{{2}}(G10) - 2*rho(G10) < 4*gamma_{G10}(S10) (11 < 12)."
+    - source: "Zenodo doi:10.5281/zenodo.25573774, Theorem 1.3(1) (refutation of fractional k = 3 bound)"
+      lean: "VizingBound.G10_refutes_fractional_k3_ineq"
+      module: "Challenge"
+      status: "proved"
+      note: "Proves |S10| + 3*(9/4) < 4*gamma_{G10}(S10) (11.75 < 12), with gamma_f(G10) = 9/4 proved in G10_fracDom_exact."
+    - source: "Zenodo doi:10.5281/zenodo.25573774, Theorem 1.3(2) (linear k = 3 hierarchy slope obstruction)"
+      lean: "VizingBound.G10_k3_hierarchy_slope_obstruction"
+      module: "Challenge"
+      status: "proved"
+      note: "Proves that any linear k = 3 inequality holding on (G10, S10) forces 3*alpha_3 + 2*alpha_2 + alpha_1 >= 7/2 and a strictly weaker leftover slope than Steiner's k = 2 slope at tOpt."
+
+acknowledgements: >-
+  Mathlib; Vadim G. Vizing (1963, 1968); W. Edwin Clark and Stephen Suen (2000); Xinmin Hou and
+  You Lu (2009); Stephen Suen and Jennifer Tarr (2012); Boštjan Brešar (2017); Shira Zerbib
+  (2019); Raphael Steiner (arXiv:2606.14414); and Mohsen Aliabadi and Elliot Krop
+  (arXiv:2607.01109).

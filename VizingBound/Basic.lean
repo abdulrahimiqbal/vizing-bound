@@ -1,11 +1,13 @@
-import Mathlib.Combinatorics.SimpleGraph.Basic
-import Mathlib.Combinatorics.SimpleGraph.Prod
-import Mathlib.Data.Finset.Card
-import Mathlib.Data.Fintype.Card
-import Mathlib.Order.Lattice.Nat
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Tactic
+module
+
+public import Mathlib.Combinatorics.SimpleGraph.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Prod
+public import Mathlib.Data.Finset.Card
+public import Mathlib.Data.Fintype.Card
+public import Mathlib.Order.Lattice.Nat
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Tactic
 
 /-!
 # Foundations for Domination and Packing Numbers on Finite Simple Graphs
@@ -18,6 +20,8 @@ functions (`IsKDomFn`, `kDomNum`), and proves all fundamental inequalities inclu
 `2 * packingNum G ≤ twoPackingNum G ≤ 2 * domNum G` and `k`-packing / `m`-domination
 LP duality.
 -/
+
+@[expose] public section
 
 namespace VizingBound
 

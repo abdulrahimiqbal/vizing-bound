@@ -1,4 +1,6 @@
-import VizingBound.Optimization
+module
+
+public import VizingBound.Optimization
 
 /-!
 # Theorem B: 10-Vertex `k = 3` Packing-Hierarchy Obstruction (`G₁₀`)
@@ -25,6 +27,8 @@ certificates `g = (3, 2, 1, 2, 1, 0, 0, 0, 0, 0)` (4-dominating, sum 9) and
    weaker than Steiner's `k = 2` slope at the tight point `t = (9 - √21) / 10`.
 -/
 
+@[expose] public section
+
 namespace VizingBound
 
 /-- Adjacency predicate for the 10-vertex obstruction graph `G10`. -/
@@ -46,7 +50,8 @@ def G10 : SimpleGraph (Fin 10) where
   symm := ⟨by decide⟩
   loopless := ⟨by decide⟩
 
-instance : DecidableRel G10.Adj := fun u v => inferInstanceAs (Decidable (g10Adj u v = true))
+instance instDecidableRelG10Adj : DecidableRel G10.Adj :=
+  fun u v => inferInstanceAs (Decidable (g10Adj u v = true))
 
 /-- The 5-vertex independent target subset `S10 = {5, 6, 7, 8, 9}`. -/
 def S10 : Finset (Fin 10) := {5, 6, 7, 8, 9}

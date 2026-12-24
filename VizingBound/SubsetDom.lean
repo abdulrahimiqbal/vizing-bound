@@ -1,5 +1,7 @@
-import VizingBound.Basic
-import Mathlib.Combinatorics.Hall.Finite
+module
+
+public import VizingBound.Basic
+public import Mathlib.Combinatorics.Hall.Finite
 
 /-!
 # Self-Contained Subset-Domination Lemmas & König's Theorem
@@ -12,6 +14,8 @@ All auxiliary subset-domination inequalities are proved from scratch in Lean 4:
 4. `steiner_lemma_2_3`: `3 * γ_G(S) ≤ |S| + ρ^{{2}}(G)`.
 5. `subsetDom_miracle_lemma`: `6 * γ_G(S) ≤ 2 * |S| + ρ^{{2}}(G) + 3 * ρ_G(S)`.
 -/
+
+@[expose] public section
 
 namespace VizingBound
 

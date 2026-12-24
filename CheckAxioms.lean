@@ -1,4 +1,6 @@
-import VizingBound
+module
+
+public import VizingBound
 
 /-!
 # Comprehensive Axiom Audit for `VizingBound`

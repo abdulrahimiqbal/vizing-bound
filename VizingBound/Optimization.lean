@@ -1,6 +1,8 @@
-import VizingBound.HouLu
-import VizingBound.RandomizedPacking
-import Mathlib.Analysis.Real.Sqrt
+module
+
+public import VizingBound.HouLu
+public import VizingBound.RandomizedPacking
+public import Mathlib.Analysis.Real.Sqrt
 
 /-!
 # 4D Algebraic Optimization and the Main World-Record Bound on Vizing's Conjecture
@@ -14,6 +16,8 @@ This module proves:
 3. `vizing_world_record_beats_two_thirds`: `2 / 3 < (39 - √21) / 50` and numeric bracket
    `0.688348 < (39 - √21) / 50 < 0.688349`.
 -/
+
+@[expose] public section
 
 namespace VizingBound
 

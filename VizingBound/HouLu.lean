@@ -1,4 +1,6 @@
-import VizingBound.Basic
+module
+
+public import VizingBound.Basic
 
 /-!
 # Self-Contained Maximal-Independent-Set Proof of Hou–Lu (2009) & Steiner Corollary 3.3
@@ -8,6 +10,8 @@ This module proves entirely from first principles:
 2. `steiner_cor_3_3`: `2 * ρ(G) * γ(H) + ρ^{{2}}(H) * (γ(G) - ρ(G)) ≤ 2 * γ(G □ H)`.
 3. `steiner_cor_3_3_real`: Real-valued form ready for the 4D optimization.
 -/
+
+@[expose] public section
 
 namespace VizingBound
 
