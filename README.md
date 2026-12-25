@@ -1,5 +1,8 @@
 # Breaking the Two-Thirds Barrier for Vizing's Conjecture via Randomized Two-Packing Decomposition
 
+[![Palomar](https://data.palomar-registry.org/badges/PALOMAR-2026-12-25-000034.svg)](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-25-000034)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25573774.svg)](https://doi.org/10.5281/zenodo.25573774)
+
 Machine-checked Lean 4 formalization (`v4.36.0` / Mathlib `v4.36.0`, zero `sorry`, zero `native_decide`, standard axioms `[propext, Classical.choice, Quot.sound]` only) establishing a new universal lower bound on Vizing's 1968 conjecture that strictly breaks the $\frac{2}{3}$ barrier of Aliabadi and Krop (`arXiv:2607.01109v3`).
 
 ## Main Results
