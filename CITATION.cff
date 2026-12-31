@@ -5,6 +5,7 @@ type: software
 authors:
   - family-names: Iqbal
     given-names: Abdul Rahim
+    affiliation: "Rolu Labs"
 doi: "10.5281/zenodo.25573774"
 url: "https://zenodo.org/records/25573774"
 repository-code: "https://github.com/abdulrahimiqbal/vizing-bound"
