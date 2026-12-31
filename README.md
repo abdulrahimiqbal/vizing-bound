@@ -1,5 +1,7 @@
 # Breaking the Two-Thirds Barrier for Vizing's Conjecture via Randomized Two-Packing Decomposition
 
+> **Rolu Labs Research** · Formal Mathematics Catalog: [rolulabs.xyz/research/formal-math](https://rolulabs.xyz/research/formal-math)
+
 [![Palomar](https://data.palomar-registry.org/badges/PALOMAR-2026-12-25-000034.svg)](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-25-000034)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25573774.svg)](https://doi.org/10.5281/zenodo.25573774)
 
